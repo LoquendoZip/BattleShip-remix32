@@ -28,25 +28,17 @@ import java.util.List;
  * On-screen touch controls for the SSB64 port.
  *
  * Layout (landscape):
- *   - Left half: fixed-anchor virtual analog stick ({@link AnalogStickView}).
- *   - Right half: face-button cluster.
- *   - Top corners: shoulder/trigger buttons (Z, R) and the menu hamburger.
+ *   - Left: digital D-pad above a fixed-anchor analog stick.
+ *   - Right: A/B face buttons and a four-way C-pad.
+ *   - Top-right: L, Z and R; top-left: menu shortcut.
  *
- *        [≡]                                          [Z]    [R]
- *
- *
- *                                                        [B]    [A]
- *                                                            [Start]
- *
- * Mappings (match libultraship's N64-to-SDL defaults in
- * ControllerDefaultMappings.cpp):
- *
- *     A     = SDL_CONTROLLER_BUTTON_A
- *     B     = SDL_CONTROLLER_BUTTON_B
- *     Start = SDL_CONTROLLER_BUTTON_START
- *     Z     = SDL_CONTROLLER_AXIS_TRIGGERLEFT  (full positive, axis-mapped — Z is a digital button on real N64, but LUS maps it from a controller trigger axis)
- *     R     = SDL_CONTROLLER_AXIS_TRIGGERRIGHT (full positive — same story)
- *     Menu  = SDL_KEYDOWN F1 (matches Gui.cpp's TOGGLE_BTN)
+ * Mappings follow the pinned libultraship N64-to-SDL defaults:
+ *     A/B/Start = SDL controller buttons A/B/START
+ *     L         = SDL controller LEFTSHOULDER
+ *     D-pad     = SDL controller DPAD_UP/DOWN/LEFT/RIGHT
+ *     C-pad     = SDL controller RIGHTX/RIGHTY axis directions
+ *     Z/R       = SDL controller TRIGGERLEFT/TRIGGERRIGHT
+ *     Menu      = deferred menu toggle (F1 equivalent)
  *
  * LUS's SDLButtonToAnyMapping picks the virtual gamepad up via the
  * Xbox-360 vendor/product signature attached on the native side
@@ -158,6 +150,10 @@ public final class TouchOverlay {
         // because they group logically distinct controls (gameplay vs. menu).
         FrameLayout gameplayLayer = new FrameLayout(activity);
         FrameLayout menuLayer     = new FrameLayout(activity);
+        // Each finger must be routed to the child control it actually touches.
+        root.setMotionEventSplittingEnabled(true);
+        gameplayLayer.setMotionEventSplittingEnabled(true);
+        menuLayer.setMotionEventSplittingEnabled(true);
 
         // Left half of gameplayLayer: analog stick capture region.
         AnalogStickView stick = new AnalogStickView(activity);
