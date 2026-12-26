@@ -503,10 +503,8 @@ static LONG WINAPI portWindowsCrashFilter(EXCEPTION_POINTERS* info)
 #endif
 
 static std::shared_ptr<Ship::Context> sContext;
-#ifdef PORT_LAUNCHER_SUPPORT
-/* ROM given with --game, empty when absent. */
+/* ROM given with --game, empty when absent or on a platform without launcher support. */
 static std::string sGameRomPath;
-#endif
 
 #ifndef DISABLE_SCRIPTING
 namespace ssb64 {
