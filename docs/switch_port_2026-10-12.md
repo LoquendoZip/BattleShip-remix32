@@ -59,7 +59,16 @@ The in-game updater downloads `BattleShip-Remix-switch.zip` (not the bare `.nro`
 
 ## Hardware validation checklist
 
-The Remix hardware rounds are recorded in `docs/remix/ROADMAP.md` (T10.2). Items still worth checking on a console:
+The owner validated the Remix build on a console on 2026-11-15, after these findings:
+
+- Black screen and slow audio: `gfx_vtx_addr_is_unresolved` rejected pointers below 4 GB (`libultraship/src/fast/interpreter.cpp`).
+- Title offsets (`mntitle.c`), the character select `menu_zoom` (`tools/gen_remix_roster.py`), entry statuses (now from
+  `Character.entry_action.table`) and the default save masks (`scmanager.c`).
+- Tag Team crash: the VS status buffer had 100 entries and overflowed with 24-fighter queues; it has 1024 under `REGION_REMIX`.
+- Stutter with `gfx_step: walked past registered DL range`: see
+  [dl_walk_past_window_false_positive](bugs/dl_walk_past_window_false_positive_2026-11-14.md).
+
+Items still worth checking on a console:
 
 - [ ] Boot in full-memory mode; applet mode must fail with a clear message.
 - [ ] Title → CSS → a 4-player VS match at 60 fps docked and handheld.

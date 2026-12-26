@@ -22,6 +22,8 @@ scripts/ref-emu/capture.sh baserom.remix.z64 <frames,...> build/ref-shots/<name>
 - The title ignores START at poll 900; A at about 1500 opens the Mode Select. Menus accept input only a few hundred frames after they appear.
   `scripts/ref-emu/inputs/vs_match.txt` reaches a 1-stock VS match on Peach's Castle (Ness vs Bowser) and walks P1 off the stage; `vs_stats.txt` continues to the results and
   opens Match Stats (A at 4400, R at 4550, B at 4700); `vs_pause.txt` pauses at 3500.
+- A mupen64plus cheat on the title scene opens a scene directly: `D00A4AD0 0001`, `810465D2 0001` (`screen_interrupt`),
+  `800A4AD0 00<scene>`. Scene 37 (Congratulations) works; 38 (credits) presents no frame, so the credits have no capture.
 - The image viewer sometimes needs two tries to open a PNG written a moment earlier.
 
 ## What the Remix does (read from the captures)

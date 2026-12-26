@@ -72,7 +72,7 @@ sdmc:/switch/BattleShip-Remix/
 
 ## How the Remix port was done and validated
 
-- **Plan and history:** [`docs/remix/ROADMAP.md`](docs/remix/ROADMAP.md), milestone by milestone, with the evidence of each task.
+- **Plan and history:** [`docs/remix/ROADMAP.md`](docs/remix/ROADMAP.md): open work, standing decisions and one row per closed milestone, with the documents that hold its details.
 - **Method:** [`docs/remix/porting_guide.md`](docs/remix/porting_guide.md) (reading the Remix source, resolving addresses, the hook convention for vanilla code) and [`docs/remix/architecture.md`](docs/remix/architecture.md).
 - **Patch audit:** every `OS.patch_start` of the Remix source (2007), its 80 direct `origin` writes and its 988 character-table patches were mapped to the decomp function they land in (`tools/audit_remix_patches.py`) and compared with the port by hand. Each gap got a ledger ID and was closed with a test ([`docs/remix/patch_audit.md`](docs/remix/patch_audit.md), [`docs/remix/patch_audit_scopes.md`](docs/remix/patch_audit_scopes.md)); [`docs/remix/parity.md`](docs/remix/parity.md) is the per-file summary.
 - **Tests:** unit tests for the pure rules (`tests/remix/`), headless in-game smoke tests driven by input scripts (the `remix-smoke-tests` skill in `.claude/skills/`: VS matches, special-move matrices, stage and item sweeps, CSS and mode flows, audio dumps), and screen comparisons against the real Remix ROM in a reference emulator ([`docs/remix/notes/i8_reference_emulator.md`](docs/remix/notes/i8_reference_emulator.md)).

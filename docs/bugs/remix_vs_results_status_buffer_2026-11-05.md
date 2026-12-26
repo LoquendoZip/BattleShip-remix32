@@ -26,5 +26,8 @@ screen do. The vanilla build keeps 120 and 7.
 ## Verification (2026-11-05)
 
 `l2_results4`: Marina, Dedede, Banjo and Crash, level-9 CPUs, 1 stock, Mushroom Kingdom: the match ends and the results screen
-shows "DEDEDE WINS" with the four rows, no abort. ROADMAP Phase 7 lists the other scenes that keep the vanilla buffer sizes
-(`sc1pintro.c`, `sc1pgame.c`, `sc1ptrainingmode.c`) for a four-Remix-fighter check.
+shows "DEDEDE WINS" with the four rows, no abort.
+
+The other scenes were checked on 2026-11-06. `sc1pgame.c` and `sc1ptrainingmode.c` already use 256 entries under
+`REGION_REMIX`, and the VS battle (`sSCVSBattleStatusBuffer`) uses 1024, because Tag Team queues can hold 24 fighters. The 1P
+intro keeps 100 entries and shows the Remix enemies of stages 1 to 10 of Remix 1P without "Status Buffer is full".
