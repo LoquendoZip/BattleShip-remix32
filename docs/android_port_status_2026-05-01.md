@@ -186,3 +186,19 @@ adb shell am start -n com.jrickey.battleship.debug/com.jrickey.battleship.BootAc
   BattleShip.o2r manually to re-trigger)
 - Investigate AAudio backend for lower audio latency
 - Bump SDL2 to a release with the `RECEIVER_EXPORTED` fix
+
+
+### Expanded N64 touch layout — first implementation phase
+
+The Android overlay adds the missing digital controls alongside the existing analog stick:
+
+- **L** uses SDL GameController button 9 (left shoulder).
+- **D-pad** uses SDL buttons 11–14 (up, down, left, right).
+- **C-pad** uses the right-stick axes (RIGHTX / RIGHTY), with four separate touch targets.
+- A/B, Z/R, Start and the menu shortcut retain their existing input routes.
+- Each button tracks its own active pointer, so another finger touching elsewhere cannot accidentally activate or release it.
+- Opposite C-pad directions share an axis state: releasing one direction does not leave the other direction stuck or incorrectly centered.
+
+The SDL values were checked against the exact libultraship submodule revision pinned by this repository. The plain-Java sizing test also checks the new SDL constants and layout bounds.
+
+**Validation status:** changes are committed on feature/android-touch-controls, but an Android build and device smoke test are still required. This phase implements the classic full-control layout; the alternate compact layout and the layout editor (move, resize, opacity, saved profiles and reset) remain future work.
