@@ -17,9 +17,20 @@ final class TouchControlsScale {
     static final int SHOULDER_MARGIN_TOP_DP = 24;
 
     /** Width in dp, at 100%, from the screen centre to the edge that Start (half of it) and B with its margin need. */
-    static final int HALF_WIDTH_DP = START_DIAMETER_DP / 2 + B_MARGIN_END_DP + B_DIAMETER_DP;
+    static final int HALF_WIDTH_DP = 310;
     /** Height in dp, at 100%, that the Z/R row and the B button need above each other. */
-    static final int HEIGHT_DP = SHOULDER_MARGIN_TOP_DP + SHOULDER_DIAMETER_DP + B_DIAMETER_DP + B_MARGIN_BOTTOM_DP;
+    static final int HEIGHT_DP = 336;
+
+    // SDL_GameController values verified against the pinned libultraship defaults.
+    static final int SDL_BUTTON_LEFT_SHOULDER = 9;
+    static final int SDL_BUTTON_DPAD_UP = 11;
+    static final int SDL_BUTTON_DPAD_DOWN = 12;
+    static final int SDL_BUTTON_DPAD_LEFT = 13;
+    static final int SDL_BUTTON_DPAD_RIGHT = 14;
+    static final int SDL_AXIS_RIGHT_X = 2;
+    static final int SDL_AXIS_RIGHT_Y = 3;
+    static final int SDL_AXIS_MIN = -32768;
+    static final int SDL_AXIS_MAX = 32767;
 
     private TouchControlsScale() {
     }
