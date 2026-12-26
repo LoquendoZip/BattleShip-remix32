@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - android-armv7-support
+      - feature/android-touch-controls
   workflow_dispatch:
     inputs:
       version_name:
