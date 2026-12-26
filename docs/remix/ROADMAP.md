@@ -49,7 +49,7 @@ is indexed in [`README.md`](README.md).
 
 ## Current position
 
-**M16 is open (ledger re-audit follow-ups, 2026-11-18); M0 to M15 are closed.** The Remix is playable
+**M17 (reported regressions) is open, with two launcher and mod items of M12; the other milestones are closed.** The Remix is playable
 on every platform the releases ship, and the owner validated the listening pass, the Switch hardware and the updaters
 on 2026-11-15. Releases are not tracked here: they follow `AGENTS.md` ("Releases") and `build_and_roms.md`.
 
@@ -57,15 +57,15 @@ on 2026-11-15. Releases are not tracked here: they follow `AGENTS.md` ("Releases
 |---|---|
 | M0 to M10 | closed; their user passes T9.1b and T10.2 validated by the owner (2026-11-15) |
 | M11 Finalization | closed 2026-11-06: "Remix playable" (T9.3) reported; ledger `patch_audit.md` 266 `done`, 4 `n/a`, 0 `open`; `parity.md` 277 `ported`, 2 `adapted`, 10 `n/a`, 0 `partial` |
-| M12 Platforms and releases | releases from `release-remix.yml` (desktop, Switch, PS5, Android) |
+| M12 Platforms and releases | releases from `release-remix.yml` (desktop, Switch, PS5, Android); open: the RecompLauncher run on the three desktops and C mods in the macOS `.app` |
 | M13 Toggle parity audit | closed 2026-11-15: 35 findings in 10 of the 11 batches, each fixed with a lead smoke test or kept as a `deviations.md` row |
 | M14 Equivalence audit of the non-toggle logic | done 2026-11-17 (T14.1 to T14.6 on 2026-11-16, T14.7 on 2026-11-17): 23 pilot findings, 116 from the 22 audit batches and 36 from the second pass on the parts first left uncovered, each fixed with a lead smoke test, kept as a `deviations.md` row or not reproduced; G04-4 (Random in the 12CB Custom set) implemented under T14.7 |
 | M15 Remix text in the game's display layers | done 2026-11-17: every Remix text is drawn by the game in the asm's display layers; the port overlay is gone |
-| M16 Ledger re-audit follow-ups | open: T16.1 done 2026-11-18 |
-| M17 Reported regressions | open |
+| M16 Ledger re-audit follow-ups | closed 2026-11-18 (T16.1) |
+| M17 Reported regressions | open: T17.2 (#21) and T17.13 (#28), both blocked on a crash dump or log from a reporter |
 
-- **Next step:** owner passes on the migrated screens; before any tag, build Windows and macOS (not buildable on the Linux machine) and rewrite the release notes Highlights.
-- **Last checkpoint:** T17.5, T17.6 and T17.8 (2026-12-22) fixed the missing polygons on low heaps, the co-op friendly fire setting and the co-op character select.
+- **Next step:** the two open M12 items; T17.13 when the log of #28 arrives; owner passes on the migrated screens.
+- **Last checkpoint:** 2026-12-26, T17.7 (#22, sound on SteamOS) and T17.11 (#26, freezes on Windows) closed after the reporters confirmed the fixes.
 - **Overall estimate:** 100% by the table at the end of this file, which counts presence (every asm patch hooked); the
   equivalence of the non-toggle logic is what M14 measures.
 
@@ -813,6 +813,8 @@ not hold). Follow-ups land here.
   Dream Land level 10 runs `before20` and `after20` recorded 0 and 8 ordinary aerial jumps respectively.
   P2 Bowser jumped and recovered with the preference enabled on every slot.
 - [ ] T17.2 (#21) Check Start, B and Go Back in Bonus Practice 1, 2 and 3 and fix the transition crash.
+  BLOCKED: needs a crash dump. The nine paths worked on macOS, the crash stopped on the reporter's side before its cause was
+  found, and the issue was closed without a fix for it.
   Lead: the bad token in the report (0x2DC) equals the high half of that process's heap pointers (0x2DC_xxxxxxxx), so
   `lbCommonMakeSObjForGObj` got a `Sprite *` that pointed at host pointers. Not reproduced on Linux: on the Bonus 1 and 2
   CSS every sprite lies inside a loaded file, with a new and a used save.
@@ -835,21 +837,22 @@ not hold). Follow-ups land here.
   `check_p3_and_p4_back_`). See the follow-up in [coop_css_closed_slots](../bugs/coop_css_closed_slots_2026-12-22.md).
 - [x] T17.10 (#25) Items are destroyed when the heap sits below 4 GB. Low heap runs: phantom bomb hits 6 of 6 to 0 of 6,
   refused hammer destructions 2698 to 0. See [low_heap_items_never_destroyed](../bugs/low_heap_items_never_destroyed_2026-12-22.md).
-- [ ] T17.11 (#26) Short freezes on Windows. The log is no longer written on the game thread, confirmed by the reporter's
+- [x] T17.11 (#26) Short freezes on Windows. The log is no longer written on the game thread, confirmed by the reporter's
   second log. The rest were pack textures decoded inside the frame, now decoded on their own threads (7145 ms to 235 ms
-  with a heavy test pack on Linux). Open until the reporter confirms it. See
+  with a heavy test pack on Linux). Confirmed by the reporter's log of the test build: 2 frames over 50 ms in about 14
+  minutes, none in a match. See
   [log_write_stutter](../bugs/log_write_stutter_2026-12-22.md) and
   [hires_pack_decode_stutter](../bugs/hires_pack_decode_stutter_2026-12-23.md).
 - [x] T17.12 (#29) Size option for the Android touch controls, a port-only extension. See "Touch controls size" in
   [android_port_status](../android_port_status_2026-05-01.md).
-- [ ] T17.13 (#28) Crash on pause on one Windows machine. Not reproduced, cause unknown. The published port.17 Windows
+- [ ] T17.13 (#28) Crash on pause on one Windows machine. BLOCKED: not reproduced, cause unknown. The published port.17 Windows
   binary and the current source were checked; waiting for the reporter's log and dump. See
   [windows_pause_crash](../bugs/windows_pause_crash_2026-12-24.md).
 - [x] T17.14 The pause legends keep their texts after the first pause of a match, and the A+B+Z+R reset hides them outside
   the 12-Character Battle too (`gentlemens_reset_`). At the unpause the texts stay as long as the icons. Checked in VS, Break the Targets and the 12-Character Battle.
   See [pause_reset_legend_icons](../bugs/pause_reset_legend_icons_2026-12-24.md).
-- [ ] T17.7 (#22) No audio on SteamOS. A failed start no longer disables sound for good; the cause of the first failure on
-  the reporter's device needs its log. See [audio_null_backend_saved](../bugs/audio_null_backend_saved_2026-12-22.md).
+- [x] T17.7 (#22) No audio on SteamOS. A failed start no longer disables sound for good. The reporter confirmed that the
+  update fixed it; why the first start failed on that device is not known. See [audio_null_backend_saved](../bugs/audio_null_backend_saved_2026-12-22.md).
 
 ## Progress estimate (update at every checkpoint)
 

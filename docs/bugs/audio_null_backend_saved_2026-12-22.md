@@ -15,11 +15,14 @@ normal launch, which stays silent.
 - When the default SDL driver fails, `SDLAudioPlayer` tries the other real drivers (PulseAudio, ALSA, PipeWire...) before
   giving up.
 
-**Open.** What made the first launch fail on the reporter's device is unknown, so this is a proven cause of permanent
-silence and not yet a confirmed cause of that report. The SDL bundled in the AppImage opens PulseAudio, ALSA and PipeWire
-on an Arch system with PipeWire. A log from the device is needed.
+**Confirmed.** The reporter has sound again after the update (2026-12-26).
+
+**Not known.** What made the first launch fail on that device: no log was sent. The SDL bundled in the AppImage opens
+PulseAudio,
+ALSA and PipeWire on an Arch system with PipeWire.
 
 **Source parity.** Host audio output only. No game audio logic changes.
 
 **Validation.** Linux: with every driver unreachable the config keeps `sdl`; the next launch uses SDL; a config edited to
-`null` goes back to `sdl`; an unavailable `SDL_AUDIODRIVER` falls through to PulseAudio. Not run on SteamOS.
+`null` goes back to `sdl`; an unavailable `SDL_AUDIODRIVER` falls through to PulseAudio. We did not run it on
+SteamOS; the reporter did.
