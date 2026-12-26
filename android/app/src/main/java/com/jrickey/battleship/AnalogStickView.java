@@ -58,9 +58,9 @@ public final class AnalogStickView extends View {
      */
     void setScalePercent(int percent) {
         float density = getResources().getDisplayMetrics().density;
-        mDeflectionPx = TouchControlsScale.scaledPx(80f, percent, density);
-        mRingPx       = TouchControlsScale.scaledPx(70f, percent, density);
-        mThumbPx      = TouchControlsScale.scaledPx(34f, percent, density);
+        mDeflectionPx = TouchControlsScale.scaledPx(64f, percent, density);
+        mRingPx       = TouchControlsScale.scaledPx(60f, percent, density);
+        mThumbPx      = TouchControlsScale.scaledPx(28f, percent, density);
         invalidate();
     }
 
@@ -75,8 +75,8 @@ public final class AnalogStickView extends View {
             mAnchorX = Math.max(0f, Math.min(w, mAnchorX * w / oldw));
             mAnchorY = Math.max(0f, Math.min(h, mAnchorY * h / oldh));
         } else {
-            mAnchorX = w * 0.5f;
-            mAnchorY = h * 0.5f;
+            mAnchorX = w * 0.66f;
+            mAnchorY = h * 0.70f;
             mAnchorInitialized = true;
         }
 
@@ -150,8 +150,8 @@ public final class AnalogStickView extends View {
         }
         int w = getWidth();
         int h = getHeight();
-        mAnchorX = w > 0 ? w * 0.5f : 0f;
-        mAnchorY = h > 0 ? h * 0.5f : 0f;
+        mAnchorX = w > 0 ? w * 0.66f : 0f;
+        mAnchorY = h > 0 ? h * 0.70f : 0f;
         mAnchorInitialized = true;
         centerThumb();
     }
