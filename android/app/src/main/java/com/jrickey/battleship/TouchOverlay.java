@@ -205,16 +205,40 @@ public final class TouchOverlay {
                      Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 24);
 
         // ── Shoulder/trigger row (top-right corner) ─────────────────────
-        // Z and R map to trigger axes; see setTrigger() helper for the
-        // raw-value convention.
+        // L is a digital SDL shoulder; Z and R are trigger axes in LUS's defaults.
+        addBtnButton(activity, gameplayLayer, "L", TouchControlsScale.SDL_BUTTON_LEFT_SHOULDER,
+                     R.drawable.btn_n64_r, TouchControlsScale.SHOULDER_DIAMETER_DP,
+                     Gravity.TOP | Gravity.END, 236, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
         addAxisButton(activity, gameplayLayer, "Z",
                       SDL_CONTROLLER_AXIS_TRIGGERLEFT,
                       R.drawable.btn_n64_z, TouchControlsScale.SHOULDER_DIAMETER_DP,
-                      Gravity.TOP | Gravity.END,   130, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
+                      Gravity.TOP | Gravity.END, 130, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
         addAxisButton(activity, gameplayLayer, "R",
                       SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
                       R.drawable.btn_n64_r, TouchControlsScale.SHOULDER_DIAMETER_DP,
-                      Gravity.TOP | Gravity.END,    24, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
+                      Gravity.TOP | Gravity.END, 24, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
+
+        // ── Digital D-pad (left thumb, above the analog stick) ──────────
+        addBtnButton(activity, gameplayLayer, "↑", TouchControlsScale.SDL_BUTTON_DPAD_UP,
+                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 52, 88);
+        addBtnButton(activity, gameplayLayer, "↓", TouchControlsScale.SDL_BUTTON_DPAD_DOWN,
+                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 52, 168);
+        addBtnButton(activity, gameplayLayer, "←", TouchControlsScale.SDL_BUTTON_DPAD_LEFT,
+                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 12, 128);
+        addBtnButton(activity, gameplayLayer, "→", TouchControlsScale.SDL_BUTTON_DPAD_RIGHT,
+                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 92, 128);
+
+        // ── C-pad (four independent directions on the right stick axes) ─
+        AxisDirectionState cHorizontal = new AxisDirectionState(TouchControlsScale.SDL_AXIS_RIGHT_X);
+        AxisDirectionState cVertical = new AxisDirectionState(TouchControlsScale.SDL_AXIS_RIGHT_Y);
+        addAxisDirectionButton(activity, gameplayLayer, "C↑", cVertical, -1,
+                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 320, 118);
+        addAxisDirectionButton(activity, gameplayLayer, "C↓", cVertical, 1,
+                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 320, 206);
+        addAxisDirectionButton(activity, gameplayLayer, "C←", cHorizontal, -1,
+                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 364, 162);
+        addAxisDirectionButton(activity, gameplayLayer, "C→", cHorizontal, 1,
+                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 276, 162);
 
         // ── Menu (top-left corner) — lives in its own layer. ────────────
         addMenuButton(activity, menuLayer, R.drawable.btn_n64_menu, 70,
@@ -422,6 +446,49 @@ public final class TouchOverlay {
     // Three variants share the same layout + press-feedback path; only
     // the touch handler differs (button / axis / menu-toggle).
 
+    private interface PressAction {
+        void onPressed(boolean pressed);
+    }
+
+    /** Tracks one pointer per control so another finger cannot activate or release it accidentally. */
+    private static void installPressListener(View view, PressAction action) {
+        final int[] activePointerId = { -1 };
+        view.setOnTouchListener((v, ev) -> {
+            int index = ev.getActionIndex();
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    if (activePointerId[0] < 0
+                            && MenuInputPolicy.isPointInside(ev.getX(index), ev.getY(index),
+                                                             v.getWidth(), v.getHeight())) {
+                        activePointerId[0] = ev.getPointerId(index);
+                        action.onPressed(true);
+                        setPressedVisuals(v, true);
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_POINTER_UP:
+                    if (activePointerId[0] == ev.getPointerId(index)) {
+                        activePointerId[0] = -1;
+                        action.onPressed(false);
+                        setPressedVisuals(v, false);
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    if (activePointerId[0] >= 0) {
+                        activePointerId[0] = -1;
+                        action.onPressed(false);
+                        setPressedVisuals(v, false);
+                    }
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    return activePointerId[0] >= 0;
+                default:
+                    return activePointerId[0] >= 0;
+            }
+        });
+    }
+
     /** Plain SDL button — DOWN sets, UP clears. */
     private static void addBtnButton(Context ctx, FrameLayout root,
                                      String label, int sdlButton,
@@ -430,27 +497,10 @@ public final class TouchOverlay {
                                      int marginEndDp, int marginVerticalDp) {
         View v = buildButton(ctx, root, label, drawableRes, diameterDp,
                              gravity, marginEndDp, marginVerticalDp);
-        v.setOnTouchListener((view, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    setButton(sdlButton, true);
-                    setPressedVisuals(view, true);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_POINTER_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    setButton(sdlButton, false);
-                    setPressedVisuals(view, false);
-                    return true;
-                default:
-                    return false;
-            }
-        });
+        installPressListener(v, pressed -> setButton(sdlButton, pressed));
     }
 
-    /** Trigger-axis button. Press/release routes through {@link #setTrigger}
-     *  so the half-range vs full-range axis convention lives in one place. */
+    /** Trigger-axis button using SDL's normalized trigger range. */
     private static void addAxisButton(Context ctx, FrameLayout root,
                                       String label, int sdlAxis,
                                       int drawableRes, int diameterDp,
@@ -458,23 +508,40 @@ public final class TouchOverlay {
                                       int marginEndDp, int marginVerticalDp) {
         View v = buildButton(ctx, root, label, drawableRes, diameterDp,
                              gravity, marginEndDp, marginVerticalDp);
-        v.setOnTouchListener((view, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    setTrigger(sdlAxis, true);
-                    setPressedVisuals(view, true);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_POINTER_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    setTrigger(sdlAxis, false);
-                    setPressedVisuals(view, false);
-                    return true;
-                default:
-                    return false;
+        installPressListener(v, pressed -> setTrigger(sdlAxis, pressed));
+    }
+
+    /** Shared state for the two directions of one SDL axis. */
+    private static final class AxisDirectionState {
+        private final int axis;
+        private boolean negativePressed;
+        private boolean positivePressed;
+
+        AxisDirectionState(int axis) {
+            this.axis = axis;
+        }
+
+        void setDirection(int direction, boolean pressed) {
+            if (direction < 0) {
+                negativePressed = pressed;
+            } else {
+                positivePressed = pressed;
             }
-        });
+            int value = negativePressed == positivePressed ? 0
+                : negativePressed ? TouchControlsScale.SDL_AXIS_MIN
+                                  : TouchControlsScale.SDL_AXIS_MAX;
+            setAxis(axis, value);
+        }
+    }
+
+    /** C-pad direction: LUS maps right-stick axis signs to the four C buttons. */
+    private static void addAxisDirectionButton(Context ctx, FrameLayout root,
+                                               String label, AxisDirectionState state, int direction,
+                                               int drawableRes, int diameterDp, int gravity,
+                                               int marginEndDp, int marginVerticalDp) {
+        View v = buildButton(ctx, root, label, drawableRes, diameterDp,
+                             gravity, marginEndDp, marginVerticalDp);
+        installPressListener(v, pressed -> state.setDirection(direction, pressed));
     }
 
     /** Menu-toggle button — single press → push F1 to SDL. No label. */
