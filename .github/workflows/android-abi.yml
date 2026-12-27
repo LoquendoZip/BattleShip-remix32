@@ -52,6 +52,24 @@ jobs:
         with:
           packages: 'platforms;android-34 build-tools;34.0.0 ndk;29.0.14206865'
 
+      - name: Preparar firma estable para permitir actualizaciones
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SSB64_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SSB64_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SSB64_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SSB64_ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No hay keystore de release configurado; este APK usará la firma debug temporal y no podrá actualizar instalaciones firmadas con otra clave."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+          {
+            echo "SSB64_RELEASE_KEYSTORE=$GITHUB_WORKSPACE/release.jks"
+            echo "SSB64_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "SSB64_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "SSB64_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Generar f3d.o2r
         working-directory: libultraship/src/fast
         run: |
