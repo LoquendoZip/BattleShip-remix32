@@ -646,7 +646,8 @@ public final class TouchOverlay {
                 ctx.getResources().getDisplayMetrics().density),
             TouchControlsScale.scaledPx(sizeDp, TouchControlsScale.DEFAULT_PERCENT,
                 ctx.getResources().getDisplayMetrics().density), gravity);
-        lp.rightMargin = dp(ctx, marginEndDp);
+        if ((gravity & Gravity.END) != 0) lp.rightMargin = dp(ctx, marginEndDp);
+        else lp.leftMargin = dp(ctx, marginEndDp);
         lp.topMargin = dp(ctx, marginTopDp);
         root.addView(pad, lp);
         registerPosition(pad, root, key);
@@ -654,8 +655,12 @@ public final class TouchOverlay {
         sScaleListeners.add(percent -> {
             int size = TouchControlsScale.scaledPx(sizeDp, percent, ctx.getResources().getDisplayMetrics().density);
             lp.width = size; lp.height = size;
-            if (!hasSavedPosition(pad)) { lp.rightMargin = dp(ctx, marginEndDp) * percent / 100;
-                lp.topMargin = dp(ctx, marginTopDp) * percent / 100; }
+            if (!hasSavedPosition(pad)) {
+                int margin = dp(ctx, marginEndDp) * percent / 100;
+                if ((gravity & Gravity.END) != 0) { lp.rightMargin = margin; lp.leftMargin = 0; }
+                else { lp.leftMargin = margin; lp.rightMargin = 0; }
+                lp.topMargin = dp(ctx, marginTopDp) * percent / 100;
+            }
             pad.setScalePercent(percent);
             pad.setLayoutParams(lp);
         });
