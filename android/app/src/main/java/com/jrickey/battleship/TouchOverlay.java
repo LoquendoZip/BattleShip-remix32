@@ -660,6 +660,12 @@ public final class TouchOverlay {
                 if ((gravity & Gravity.END) != 0) { lp.rightMargin = margin; lp.leftMargin = 0; }
                 else { lp.leftMargin = margin; lp.rightMargin = 0; }
                 lp.topMargin = dp(ctx, marginTopDp) * percent / 100;
+            } else {
+                SharedPreferences prefs = ctx.getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
+                lp.gravity = Gravity.TOP | Gravity.START;
+                lp.leftMargin = Math.max(0, Math.round(prefs.getFloat(key + ".x", 0f) * Math.max(0, root.getWidth() - size)));
+                lp.topMargin = Math.max(0, Math.round(prefs.getFloat(key + ".y", 0f) * Math.max(0, root.getHeight() - size)));
+                lp.rightMargin = 0; lp.bottomMargin = 0;
             }
             pad.setScalePercent(percent);
             pad.setLayoutParams(lp);
@@ -729,12 +735,23 @@ public final class TouchOverlay {
 
     private static void applyButtonScaleForView(Context ctx, View view, FrameLayout.LayoutParams lp,
                                                 int diameterDp, int marginEndDp, int marginVerticalDp, int percent) {
-        boolean saved=hasSavedPosition(view);
-        int oldGravity=lp.gravity;
-        int oldLeft=lp.leftMargin, oldTop=lp.topMargin;
-        int oldRight=lp.rightMargin, oldBottom=lp.bottomMargin;
-        applyButtonScale(ctx,lp,diameterDp,marginEndDp,marginVerticalDp,percent);
-        if(saved){lp.gravity=Gravity.TOP|Gravity.START;lp.leftMargin=oldLeft;lp.topMargin=oldTop;lp.rightMargin=0;lp.bottomMargin=0;}
+        boolean saved = hasSavedPosition(view);
+        applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+        if (saved && view.getParent() instanceof FrameLayout) {
+            // Recalculate from normalized preferences AFTER changing the size.
+            // Keeping old pixel margins here races registerPosition() during Activity
+            // recreation and can restore a stale/default left margin (often x=0).
+            FrameLayout parent = (FrameLayout) view.getParent();
+            SharedPreferences prefs = ctx.getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
+            String key = ((PositionTag) view.getTag()).key;
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.leftMargin = Math.max(0, Math.round(prefs.getFloat(key + ".x", 0f)
+                * Math.max(0, parent.getWidth() - lp.width)));
+            lp.topMargin = Math.max(0, Math.round(prefs.getFloat(key + ".y", 0f)
+                * Math.max(0, parent.getHeight() - lp.height)));
+            lp.rightMargin = 0;
+            lp.bottomMargin = 0;
+        }
     }
 
     /** Saved positions use normalized coordinates to survive screen-size changes. */
