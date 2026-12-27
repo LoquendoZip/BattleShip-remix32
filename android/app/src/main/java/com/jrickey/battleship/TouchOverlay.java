@@ -310,6 +310,8 @@ public final class TouchOverlay {
         Log.i(TAG, "touch controls size: " + percent + "%");
     }
 
+    static boolean isEditMode() { return sEditMode; }
+
     static boolean areVirtualControlsActive() {
         return countGamepads() == 0;
     }
