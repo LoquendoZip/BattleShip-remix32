@@ -106,6 +106,7 @@ public final class TouchOverlay {
     private static final List<ScaleListener> sScaleListeners = new ArrayList<>();
     private static int sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
     private static boolean sEditMode;
+    private static int sPhysicalGamepadCount;
 
     /** Tear down listeners/pollers registered by install(). Call from the
      *  Activity's onDestroy. */
@@ -133,6 +134,7 @@ public final class TouchOverlay {
         sScaleListeners.clear();
         sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
         sEditMode = false;
+        sPhysicalGamepadCount = 0;
 
         // Two sibling layers under `root`, so we can show/hide them
         // independently:
@@ -313,7 +315,7 @@ public final class TouchOverlay {
     static boolean isEditMode() { return sEditMode; }
 
     static boolean areVirtualControlsActive() {
-        return countGamepads() == 0;
+        return sPhysicalGamepadCount == 0;
     }
 
     private static void updateSystemGestureExclusion(View gameplayLayer) {
@@ -363,7 +365,7 @@ public final class TouchOverlay {
             @Override public void run() {
                 refreshControlsScale(root);
                 refreshOverlayVisibility(gameplayLayer, menuLayer);
-                ui.postDelayed(this, 100);
+                ui.postDelayed(this, 200);
             }
         };
         sUiHandler = ui;
@@ -403,6 +405,7 @@ public final class TouchOverlay {
 
         Runnable refresh = () -> {
             int count = countGamepads();
+            sPhysicalGamepadCount = count;
             Log.i(TAG, "controller-watch: gamepads=" + count
                      + " overlay=" + (count > 0 ? "hidden" : "shown"));
             refreshOverlayVisibility(gameplayLayer, menuLayer);
