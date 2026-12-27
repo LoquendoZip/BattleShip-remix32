@@ -220,27 +220,11 @@ public final class TouchOverlay {
                       R.drawable.btn_n64_r, TouchControlsScale.SHOULDER_DIAMETER_DP,
                       Gravity.TOP | Gravity.END, 24, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
 
-        // ── Digital D-pad (left thumb, above the analog stick) ──────────
-        addBtnButton(activity, gameplayLayer, "↑", TouchControlsScale.SDL_BUTTON_DPAD_UP,
-                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 52, 88);
-        addBtnButton(activity, gameplayLayer, "↓", TouchControlsScale.SDL_BUTTON_DPAD_DOWN,
-                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 52, 168);
-        addBtnButton(activity, gameplayLayer, "←", TouchControlsScale.SDL_BUTTON_DPAD_LEFT,
-                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 12, 128);
-        addBtnButton(activity, gameplayLayer, "→", TouchControlsScale.SDL_BUTTON_DPAD_RIGHT,
-                     R.drawable.btn_n64_b, 44, Gravity.TOP | Gravity.START, 92, 128);
-
-        // ── C-pad (four independent directions on the right stick axes) ─
-        AxisDirectionState cHorizontal = new AxisDirectionState(TouchControlsScale.SDL_AXIS_RIGHT_X);
-        AxisDirectionState cVertical = new AxisDirectionState(TouchControlsScale.SDL_AXIS_RIGHT_Y);
-        addAxisDirectionButton(activity, gameplayLayer, "C↑", cVertical, -1,
-                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 320, 118);
-        addAxisDirectionButton(activity, gameplayLayer, "C↓", cVertical, 1,
-                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 320, 206);
-        addAxisDirectionButton(activity, gameplayLayer, "C←", cHorizontal, -1,
-                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 364, 162);
-        addAxisDirectionButton(activity, gameplayLayer, "C→", cHorizontal, 1,
-                               R.drawable.btn_n64_a, 44, Gravity.TOP | Gravity.END, 276, 162);
+        // ── Combined four-way D-pad and C-pad ───────────────────────────
+        addDirectionalPad(activity, gameplayLayer, "dpad", false,
+                           Gravity.TOP | Gravity.START, 24, 104);
+        addDirectionalPad(activity, gameplayLayer, "cpad", true,
+                           Gravity.TOP | Gravity.END, 300, 150);
 
         // ── Menu (top-left corner) — lives in its own layer. ────────────
         addMenuButton(activity, menuLayer, R.drawable.btn_n64_menu, 70,
@@ -608,7 +592,7 @@ public final class TouchOverlay {
             root.addView(iv);
             registerPosition(iv, root, label == null ? "menu" : label);
             sScaleListeners.add(percent -> {
-                applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+                applyButtonScaleForView(ctx, iv, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
                 iv.setLayoutParams(lp);
             });
             return iv;
@@ -645,11 +629,107 @@ public final class TouchOverlay {
         root.addView(host);
         registerPosition(host, root, label);
         sScaleListeners.add(percent -> {
-            applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+            applyButtonScaleForView(ctx, host, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
             host.setLayoutParams(lp);
             tv.setTextSize(labelSp * percent / 100f);
         });
         return host;
+    }
+
+    /** One compact four-way touch surface. D-pad sends SDL buttons; C-pad sends right-stick axes. */
+    private static void addDirectionalPad(Context ctx, FrameLayout root, String key,
+                                          boolean cPad, int gravity, int marginEndDp, int marginTopDp) {
+        DirectionalPadView pad = new DirectionalPadView(ctx, cPad);
+        int sizeDp = 116;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+            TouchControlsScale.scaledPx(sizeDp, TouchControlsScale.DEFAULT_PERCENT,
+                ctx.getResources().getDisplayMetrics().density),
+            TouchControlsScale.scaledPx(sizeDp, TouchControlsScale.DEFAULT_PERCENT,
+                ctx.getResources().getDisplayMetrics().density), gravity);
+        lp.rightMargin = dp(ctx, marginEndDp);
+        lp.topMargin = dp(ctx, marginTopDp);
+        root.addView(pad, lp);
+        registerPosition(pad, root, key);
+        pad.setOnTouchListener((view, ev) -> sEditMode && handlePositionEditTouch(view, ev));
+        sScaleListeners.add(percent -> {
+            int size = TouchControlsScale.scaledPx(sizeDp, percent, ctx.getResources().getDisplayMetrics().density);
+            lp.width = size; lp.height = size;
+            if (!hasSavedPosition(pad)) { lp.rightMargin = dp(ctx, marginEndDp) * percent / 100;
+                lp.topMargin = dp(ctx, marginTopDp) * percent / 100; }
+            pad.setScalePercent(percent);
+            pad.setLayoutParams(lp);
+        });
+    }
+
+    private static final class DirectionalPadView extends View {
+        private final boolean cPad;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private int activeX, activeY;
+        private int pointerId = -1;
+        DirectionalPadView(Context ctx, boolean cPad) { super(ctx); this.cPad = cPad; setScalePercent(100); }
+        void setScalePercent(int percent) { invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float w=getWidth(), h=getHeight(), cx=w/2f, cy=h/2f, radius=Math.min(w,h)*0.47f;
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(cPad ? Color.argb(205,35,105,245) : Color.argb(205,35,170,80));
+            canvas.drawCircle(cx,cy,radius,paint);
+            paint.setStyle(android.graphics.Paint.Style.STROKE); paint.setStrokeWidth(Math.max(2f,dp(getContext(),2)));
+            paint.setColor(Color.argb(220,255,255,255)); canvas.drawCircle(cx,cy,radius,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL); paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            paint.setTextSize(Math.max(14f, radius*0.42f));
+            paint.setColor(Color.WHITE);
+            canvas.drawText(cPad ? "C" : "✥",cx,cy+paint.getTextSize()*0.34f,paint);
+            paint.setTextSize(Math.max(12f,radius*0.28f));
+            canvas.drawText("▲",cx,cy-radius*0.40f+paint.getTextSize()*0.35f,paint);
+            canvas.drawText("▼",cx,cy+radius*0.48f,paint);
+            canvas.drawText("◀",cx-radius*0.47f,cy+paint.getTextSize()*0.35f,paint);
+            canvas.drawText("▶",cx+radius*0.47f,cy+paint.getTextSize()*0.35f,paint);
+        }
+        @Override public boolean onTouchEvent(MotionEvent ev) {
+            int idx=ev.getActionIndex();
+            switch(ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: case MotionEvent.ACTION_POINTER_DOWN:
+                    if(pointerId<0){pointerId=ev.getPointerId(idx); updateDirection(ev.getX(idx),ev.getY(idx));} return true;
+                case MotionEvent.ACTION_MOVE:
+                    if(pointerId>=0){int p=ev.findPointerIndex(pointerId);if(p>=0)updateDirection(ev.getX(p),ev.getY(p));} return true;
+                case MotionEvent.ACTION_UP: case MotionEvent.ACTION_POINTER_UP:
+                    if(pointerId==ev.getPointerId(idx)){pointerId=-1;setDirection(0,0);} return true;
+                case MotionEvent.ACTION_CANCEL: pointerId=-1;setDirection(0,0);return true;
+                default:return true;
+            }
+        }
+        private void updateDirection(float x,float y){
+            float dx=x-getWidth()/2f,dy=y-getHeight()/2f,dead=Math.min(getWidth(),getHeight())*0.16f;
+            if(Math.hypot(dx,dy)<dead){setDirection(0,0);return;}
+            float angle=(float)Math.atan2(dy,dx);
+            int nx=Math.abs(dx)>Math.abs(dy)*0.65f?(dx<0?-1:1):0;
+            int ny=Math.abs(dy)>Math.abs(dx)*0.65f?(dy<0?-1:1):0;
+            if(nx==0&&ny==0){if(Math.abs(dx)>Math.abs(dy))nx=dx<0?-1:1;else ny=dy<0?-1:1;}
+            setDirection(nx,ny);
+        }
+        private void setDirection(int x,int y){
+            if(cPad){setAxis(TouchControlsScale.SDL_AXIS_RIGHT_X,x* (x<0?32768:32767));setAxis(TouchControlsScale.SDL_AXIS_RIGHT_Y,y* (y<0?32768:32767));}
+            else {setButton(TouchControlsScale.SDL_BUTTON_DPAD_LEFT,x<0);setButton(TouchControlsScale.SDL_BUTTON_DPAD_RIGHT,x>0);
+                setButton(TouchControlsScale.SDL_BUTTON_DPAD_UP,y<0);setButton(TouchControlsScale.SDL_BUTTON_DPAD_DOWN,y>0);}
+        }
+    }
+
+    private static boolean hasSavedPosition(View view) {
+        Object tag=view.getTag();
+        if(!(tag instanceof PositionTag))return false;
+        String key=((PositionTag)tag).key;
+        return view.getContext().getSharedPreferences("touch_layout",Context.MODE_PRIVATE).contains(key+".x");
+    }
+
+    private static void applyButtonScaleForView(Context ctx, View view, FrameLayout.LayoutParams lp,
+                                                int diameterDp, int marginEndDp, int marginVerticalDp, int percent) {
+        boolean saved=hasSavedPosition(view);
+        int oldGravity=lp.gravity;
+        int oldLeft=lp.leftMargin, oldTop=lp.topMargin;
+        int oldRight=lp.rightMargin, oldBottom=lp.bottomMargin;
+        applyButtonScale(ctx,lp,diameterDp,marginEndDp,marginVerticalDp,percent);
+        if(saved){lp.gravity=Gravity.TOP|Gravity.START;lp.leftMargin=oldLeft;lp.topMargin=oldTop;lp.rightMargin=0;lp.bottomMargin=0;}
     }
 
     /** Saved positions use normalized coordinates to survive screen-size changes. */
