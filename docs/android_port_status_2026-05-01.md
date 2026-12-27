@@ -202,3 +202,25 @@ The Android overlay adds the missing digital controls alongside the existing ana
 The SDL values were checked against the exact libultraship submodule revision pinned by this repository. The plain-Java sizing test also checks the new SDL constants and layout bounds.
 
 **Validation status:** changes are committed on feature/android-touch-controls, but an Android build and device smoke test are still required. This phase implements the classic full-control layout; the alternate compact layout and the layout editor (move, resize, opacity, saved profiles and reset) remain future work.
+
+### Touch layout editor and low-end device follow-up (2026-12-26)
+
+The feature branch now includes a first usable layout editor:
+
+- The MOVER control switches the overlay into edit mode; drag any face/shoulder/D-pad/C-pad/menu button and press GUARDAR to leave edit mode.
+- Button positions are saved in app-private SharedPreferences as normalized coordinates, so they survive app restarts and changes in screen dimensions.
+- The analog stick's visual/input anchor can also be dragged while edit mode is active; its position is saved independently and remains inside the left-side capture area.
+- The editor is intentionally lightweight: it reuses the existing overlay views and stores only a few numeric preferences. Per-button resizing/opacity, alternate compact layout, and a reset-to-defaults action are still pending.
+
+Performance/compatibility changes in the same branch:
+
+- Physical controller enumeration is now cached and refreshed on input-device add/remove/change events rather than re-enumerated on every visibility poll.
+- The overlay's menu/scale visibility poll was relaxed from 100 ms to 200 ms.
+- The editor's pointer coordinate calculation avoids API-29-only MotionEvent overloads, preserving the Android API 24 minimum.
+- ARM32 (armeabi-v7a) and ARM64 (arm64-v8a) remain separate CI builds. A build is not considered validated until both jobs pass and the APK is tested on a physical phone.
+
+### APK update signature diagnosis
+
+The ABI workflow previously used Gradle's automatically generated debug signing key on each fresh GitHub runner. That key changes between runners, so Android rejects an in-place update signed by a different key even when the package name is unchanged. The ABI workflow now reads the same stable signing-key secrets as the release workflow (SSB64_ANDROID_KEYSTORE_BASE64, SSB64_ANDROID_KEYSTORE_PASSWORD, SSB64_ANDROID_KEY_ALIAS, SSB64_ANDROID_KEY_PASSWORD). If those secrets are absent, Gradle still falls back to a temporary debug key and updates across CI runs will continue to fail. A build already installed with an older temporary key may require one final uninstall/reinstall; subsequent builds signed with the configured stable key can update normally.
+
+**Current validation:** editor, stick repositioning, controller-cache and signing-workflow changes are committed on feature/android-touch-controls. The newest ARM32/ARM64 workflow run is still in progress; the editor has not yet been verified on a physical Redmi A3.
