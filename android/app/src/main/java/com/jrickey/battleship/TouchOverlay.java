@@ -668,6 +668,13 @@ public final class TouchOverlay {
         });
     }
 
+    /** API-24-compatible screen coordinate for a pointer in a moving child view. */
+    private static float rawCoordinate(View view, MotionEvent ev, int pointerIndex, boolean horizontal) {
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        return (horizontal ? ev.getX(pointerIndex) + location[0] : ev.getY(pointerIndex) + location[1]);
+    }
+
     private static boolean handlePositionEditTouch(View view, MotionEvent ev) {
         Object value = view.getTag();
         if (!(value instanceof PositionTag)) return true;
@@ -678,7 +685,7 @@ public final class TouchOverlay {
             case MotionEvent.ACTION_POINTER_DOWN:
                 if (state.pointerId < 0) {
                     state.pointerId = ev.getPointerId(index);
-                    state.downRawX = ev.getRawX(); state.downRawY = ev.getRawY();
+                    state.downRawX = rawCoordinate(view, ev, index, true); state.downRawY = rawCoordinate(view, ev, index, false);
                     state.startX = view.getX(); state.startY = view.getY();
                 }
                 return true;
@@ -690,9 +697,9 @@ public final class TouchOverlay {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
                 lp.gravity = Gravity.TOP | Gravity.START;
                 lp.leftMargin = Math.max(0, Math.min(Math.max(0, parent.getWidth() - view.getWidth()),
-                    Math.round(state.startX + ev.getRawX(pointerIndex) - state.downRawX)));
+                    Math.round(state.startX + rawCoordinate(view, ev, pointerIndex, true) - state.downRawX)));
                 lp.topMargin = Math.max(0, Math.min(Math.max(0, parent.getHeight() - view.getHeight()),
-                    Math.round(state.startY + ev.getRawY(pointerIndex) - state.downRawY)));
+                    Math.round(state.startY + rawCoordinate(view, ev, pointerIndex, false) - state.downRawY)));
                 view.setLayoutParams(lp);
                 return true;
             case MotionEvent.ACTION_UP:
