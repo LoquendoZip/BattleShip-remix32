@@ -2,6 +2,7 @@ package com.jrickey.battleship;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -18,6 +19,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -103,6 +105,7 @@ public final class TouchOverlay {
     /** Every resizable control of the installed overlay, and the size they have now. */
     private static final List<ScaleListener> sScaleListeners = new ArrayList<>();
     private static int sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
+    private static boolean sEditMode;
 
     /** Tear down listeners/pollers registered by install(). Call from the
      *  Activity's onDestroy. */
@@ -129,6 +132,7 @@ public final class TouchOverlay {
         FrameLayout root = new FrameLayout(activity);
         sScaleListeners.clear();
         sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
+        sEditMode = false;
 
         // Two sibling layers under `root`, so we can show/hide them
         // independently:
@@ -239,6 +243,7 @@ public final class TouchOverlay {
         // ── Menu (top-left corner) — lives in its own layer. ────────────
         addMenuButton(activity, menuLayer, R.drawable.btn_n64_menu, 70,
                       Gravity.TOP | Gravity.START, 24, 24);
+        addEditButton(activity, gameplayLayer);
 
         root.addView(gameplayLayer, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -450,6 +455,7 @@ public final class TouchOverlay {
     private static void installPressListener(View view, PressAction action) {
         final int[] activePointerId = { -1 };
         view.setOnTouchListener((v, ev) -> {
+            if (sEditMode) return handlePositionEditTouch(v, ev);
             int index = ev.getActionIndex();
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -548,6 +554,7 @@ public final class TouchOverlay {
         View v = buildButton(ctx, root, /*label*/ null, drawableRes,
                              diameterDp, gravity, marginEndDp, marginVerticalDp);
         v.setOnTouchListener((view, ev) -> {
+            if (sEditMode) return handlePositionEditTouch(view, ev);
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                 case MotionEvent.ACTION_POINTER_DOWN:
@@ -594,6 +601,7 @@ public final class TouchOverlay {
             iv.setImageDrawable(bg);
             iv.setLayoutParams(lp);
             root.addView(iv);
+            registerPosition(iv, root, label == null ? "menu" : label);
             sScaleListeners.add(percent -> {
                 applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
                 iv.setLayoutParams(lp);
@@ -630,12 +638,99 @@ public final class TouchOverlay {
         host.addView(tv);
 
         root.addView(host);
+        registerPosition(host, root, label);
         sScaleListeners.add(percent -> {
             applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
             host.setLayoutParams(lp);
             tv.setTextSize(labelSp * percent / 100f);
         });
         return host;
+    }
+
+    /** Saved positions use normalized coordinates to survive screen-size changes. */
+    private static final class PositionTag {
+        final String key;
+        int pointerId = -1;
+        float downRawX, downRawY, startX, startY;
+        PositionTag(String key) { this.key = key; }
+    }
+
+    private static void registerPosition(View view, FrameLayout parent, String key) {
+        view.setTag(new PositionTag(key));
+        view.post(() -> {
+            SharedPreferences prefs = view.getContext().getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
+            if (!prefs.contains(key + ".x") || parent.getWidth() <= 0 || parent.getHeight() <= 0) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.leftMargin = Math.max(0, Math.round(prefs.getFloat(key + ".x", 0f) * Math.max(0, parent.getWidth() - view.getWidth())));
+            lp.topMargin = Math.max(0, Math.round(prefs.getFloat(key + ".y", 0f) * Math.max(0, parent.getHeight() - view.getHeight())));
+            view.setLayoutParams(lp);
+        });
+    }
+
+    private static boolean handlePositionEditTouch(View view, MotionEvent ev) {
+        Object value = view.getTag();
+        if (!(value instanceof PositionTag)) return true;
+        PositionTag state = (PositionTag) value;
+        int index = ev.getActionIndex();
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (state.pointerId < 0) {
+                    state.pointerId = ev.getPointerId(index);
+                    state.downRawX = ev.getRawX(); state.downRawY = ev.getRawY();
+                    state.startX = view.getX(); state.startY = view.getY();
+                }
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (state.pointerId < 0) return true;
+                int pointerIndex = ev.findPointerIndex(state.pointerId);
+                if (pointerIndex < 0) return true;
+                FrameLayout parent = (FrameLayout) view.getParent();
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+                lp.gravity = Gravity.TOP | Gravity.START;
+                lp.leftMargin = Math.max(0, Math.min(Math.max(0, parent.getWidth() - view.getWidth()),
+                    Math.round(state.startX + ev.getRawX(pointerIndex) - state.downRawX)));
+                lp.topMargin = Math.max(0, Math.min(Math.max(0, parent.getHeight() - view.getHeight()),
+                    Math.round(state.startY + ev.getRawY(pointerIndex) - state.downRawY)));
+                view.setLayoutParams(lp);
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                if (state.pointerId == ev.getPointerId(index)) {
+                    state.pointerId = -1;
+                    FrameLayout parentView = (FrameLayout) view.getParent();
+                    float nx = (float) view.getX() / Math.max(1, parentView.getWidth() - view.getWidth());
+                    float ny = (float) view.getY() / Math.max(1, parentView.getHeight() - view.getHeight());
+                    view.getContext().getSharedPreferences("touch_layout", Context.MODE_PRIVATE).edit()
+                        .putFloat(state.key + ".x", Math.max(0f, Math.min(1f, nx)))
+                        .putFloat(state.key + ".y", Math.max(0f, Math.min(1f, ny))).apply();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                state.pointerId = -1; return true;
+            default: return true;
+        }
+    }
+
+    private static void addEditButton(Context ctx, FrameLayout root) {
+        TextView edit = new TextView(ctx);
+        edit.setText("MOVER"); edit.setTextColor(Color.WHITE); edit.setTextSize(13f);
+        edit.setGravity(Gravity.CENTER);
+        edit.setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8));
+        edit.setBackgroundColor(Color.argb(210, 35, 85, 145));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP | Gravity.START);
+        lp.leftMargin = dp(ctx, 112); lp.topMargin = dp(ctx, 24);
+        root.addView(edit, lp);
+        edit.setOnClickListener(v -> {
+            sEditMode = !sEditMode;
+            edit.setText(sEditMode ? "GUARDAR" : "MOVER");
+            edit.setBackgroundColor(sEditMode ? Color.argb(230, 150, 90, 20) : Color.argb(210, 35, 85, 145));
+            Toast.makeText(ctx, sEditMode ? "Arrastra los botones y pulsa GUARDAR al terminar."
+                : "Distribución de controles guardada.", Toast.LENGTH_SHORT).show();
+        });
     }
 
     /**
