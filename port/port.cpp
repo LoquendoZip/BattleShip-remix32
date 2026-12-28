@@ -852,6 +852,9 @@ static int PortInitImpl(int argc, char* argv[]) {
 		 * fullscreen mode that can collapse ultrawide devices back to a
 		 * compatibility aspect on relaunch. */
 		cv->SetInteger("gSdlWindowedFullscreen", 1);
+	#if !defined(__LP64__)
+		cv->RegisterFloat("gInternalResolution", 0.75f);
+#endif
 #endif
 
 		/* Latch the Low Resolution Mode menu choice at boot. libultraship's
