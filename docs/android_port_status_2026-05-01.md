@@ -229,3 +229,8 @@ Performance/compatibility changes in the same branch:
 The ABI workflow previously used Gradle's automatically generated debug signing key on each fresh GitHub runner. That key changes between runners, so Android rejects an in-place update signed by a different key even when the package name is unchanged. The ABI workflow now reads the same stable signing-key secrets as the release workflow (SSB64_ANDROID_KEYSTORE_BASE64, SSB64_ANDROID_KEYSTORE_PASSWORD, SSB64_ANDROID_KEY_ALIAS, SSB64_ANDROID_KEY_PASSWORD). If those secrets are absent, Gradle still falls back to a temporary debug key and updates across CI runs will continue to fail. A build already installed with an older temporary key may require one final uninstall/reinstall; subsequent builds signed with the configured stable key can update normally.
 
 **Current validation:** editor, stick repositioning, controller-cache and signing-workflow changes are committed on feature/android-touch-controls. The newest ARM32/ARM64 workflow run is still in progress; the editor has not yet been verified on a physical Redmi A3.
+
+
+## Combined upstream + Android touch build
+
+The integration branch `build/android32-upstream-touch-merge` is based on the updated `feature/remix-port` branch and carries forward the Android touch layout editor, saved control positions, N64 directional-pad mappings, and the Android ARM32 CI workflow. The original branches remain unchanged.
