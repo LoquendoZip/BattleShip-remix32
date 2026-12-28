@@ -1,6 +1,7 @@
 package com.jrickey.battleship;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -39,6 +40,7 @@ public final class AnalogStickView extends View {
     /** Clamped thumb position. */
     private float mTouchX, mTouchY;
     private boolean mAnchorInitialized = false;
+    private int mEditPointerId = -1;
 
     public AnalogStickView(Context ctx) {
         super(ctx);
@@ -61,18 +63,32 @@ public final class AnalogStickView extends View {
      */
     void setScalePercent(int percent) {
         float density = getResources().getDisplayMetrics().density;
-        mScalePercent = percent;
-        mDeflectionPx = TouchControlsScale.scaledPx(80f, percent, density);
-        mRingPx       = TouchControlsScale.scaledPx(70f, percent, density);
-        mThumbPx      = TouchControlsScale.scaledPx(34f, percent, density);
-        placeAnchor();
+        mDeflectionPx = TouchControlsScale.scaledPx(64f, percent, density);
+        mRingPx       = TouchControlsScale.scaledPx(60f, percent, density);
+        mThumbPx      = TouchControlsScale.scaledPx(28f, percent, density);
         invalidate();
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        placeAnchor();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+
+        if (mAnchorInitialized && oldw > 0 && oldh > 0) {
+            mAnchorX = Math.max(0f, Math.min(w, mAnchorX * w / oldw));
+            mAnchorY = Math.max(0f, Math.min(h, mAnchorY * h / oldh));
+        } else {
+            SharedPreferences prefs = getContext().getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
+            mAnchorX = prefs.contains("stick.x") ? prefs.getFloat("stick.x", 0.66f) * w : w * 0.66f;
+            mAnchorY = prefs.contains("stick.y") ? prefs.getFloat("stick.y", 0.70f) * h : h * 0.70f;
+            mAnchorInitialized = true;
+        }
+
+        if (mActivePointerId < 0) {
+            centerThumb();
+        }
         invalidate();
     }
 
@@ -87,6 +103,9 @@ public final class AnalogStickView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        if (TouchOverlay.isEditMode()) {
+            return handleAnchorEdit(ev);
+        }
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {
@@ -136,16 +155,52 @@ public final class AnalogStickView extends View {
         }
     }
 
-    /** Puts the anchor in the bottom-left corner for the current view and control sizes. */
-    private void placeAnchor() {
-        int w = getWidth();
-        int h = getHeight();
-        if (w <= 0 || h <= 0) {
+    /** Drag the stick's visual/input anchor while the layout editor is active. */
+    private boolean handleAnchorEdit(MotionEvent ev) {
+        int index = ev.getActionIndex();
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (mEditPointerId < 0) {
+                    mEditPointerId = ev.getPointerId(index);
+                    mAnchorX = Math.max(mRingPx, Math.min(getWidth() - mRingPx, ev.getX(index)));
+                    mAnchorY = Math.max(mRingPx, Math.min(getHeight() - mRingPx, ev.getY(index)));
+                    centerThumb(); emitAxis(0f, 0f); invalidate();
+                }
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (mEditPointerId >= 0) {
+                    int pointer = ev.findPointerIndex(mEditPointerId);
+                    if (pointer >= 0) {
+                        mAnchorX = Math.max(mRingPx, Math.min(getWidth() - mRingPx, ev.getX(pointer)));
+                        mAnchorY = Math.max(mRingPx, Math.min(getHeight() - mRingPx, ev.getY(pointer)));
+                        centerThumb(); invalidate();
+                    }
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                if (mEditPointerId == ev.getPointerId(index)) {
+                    mEditPointerId = -1;
+                    getContext().getSharedPreferences("touch_layout", Context.MODE_PRIVATE).edit()
+                        .putFloat("stick.x", mAnchorX / Math.max(1, getWidth()))
+                        .putFloat("stick.y", mAnchorY / Math.max(1, getHeight())).apply();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                mEditPointerId = -1; return true;
+            default: return true;
+        }
+    }
+
+    private void ensureAnchor() {
+        if (mAnchorInitialized) {
             return;
         }
-        float density = getResources().getDisplayMetrics().density;
-        mAnchorX = TouchControlsScale.stickCenterMarginPx(w, mScalePercent, density);
-        mAnchorY = h - TouchControlsScale.stickCenterMarginPx(h, mScalePercent, density);
+        int w = getWidth();
+        int h = getHeight();
+        mAnchorX = w > 0 ? w * 0.66f : 0f;
+        mAnchorY = h > 0 ? h * 0.70f : 0f;
         mAnchorInitialized = true;
         if (mActivePointerId < 0) {
             centerThumb();
