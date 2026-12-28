@@ -1,6 +1,8 @@
 #include "enhancements.h"
 
+#include "launcher_support.h"
 #include "port_log.h"
+#include "portable_mode.h"
 
 #include <atomic>
 #include <cstdio>
@@ -357,6 +359,7 @@ void SwapBundleAndRelaunch(const std::string& bundle) {
 } // namespace
 
 void CheckForUpdatesAsync(bool force) {
+    if (isRunByRecompLauncher()) return;
     // Check our atomic flags (no locks required)
     if (s_isCheckingForUpdates.load() || s_isDownloading.load()) return;
     if (!force && s_updateChecked.load()) return;
@@ -538,7 +541,11 @@ void RestartAfterUpdate() {
         std::lock_guard<std::mutex> lock(s_stringMutex);
         path = s_restartPath;
     }
-    execl(path.c_str(), path.c_str(), static_cast<char*>(nullptr));
+    if (const char* portableHome = std::getenv(kPortableHomeVariable)) {
+        execl(path.c_str(), path.c_str(), "--data-dir", portableHome, static_cast<char*>(nullptr));
+    } else {
+        execl(path.c_str(), path.c_str(), static_cast<char*>(nullptr));
+    }
     SetDownloadStatus("Error: Could not restart. Close and reopen the game.");
 #elif defined(__APPLE__)
     std::string bundle;

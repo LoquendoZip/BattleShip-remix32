@@ -21,6 +21,7 @@ Detailed reference material lives under `docs/`. Read the file that matches the 
 | Resolved bugs (index + per-bug root cause / fix write-ups) | `docs/bugs/README.md` |
 | **Smash Remix port: the only active plan (follow it task by task)** | `docs/remix/ROADMAP.md` |
 | Smash Remix reference docs, open-item ledger (`patch_audit.md`) and index | `docs/remix/README.md` |
+| Stores and launchers that publish the game: checks, player reports, replies, listings, store teams | skill `store-upkeep` (`.claude/skills/store-upkeep/SKILL.md`) |
 
 Ongoing investigations and handoff notes are loose `.md` files at the top level of `docs/` — check there before starting work on rendering, collision, or animation issues so you don't duplicate prior effort.
 
@@ -146,7 +147,7 @@ Stale worktrees under `.claude/worktrees/` from past sessions are fine to remove
 ### Gotchas
 
 - **Never use relative `build` paths in Bash tool calls** — Claude Code resets cwd between `Bash` calls. `cmake --build build` from the project root builds the main tree, not the worktree. Always use absolute paths: `cmake --build <worktree>/build ...`.
-- **Cap build parallelism to what the machine's memory holds.** Bare `-j` lets the build spawn one compiler per logical core; libultraship's Debug C++ TUs hold 1–2 GB resident each, so on a 16 GB machine 8 in parallel push it into swap for the whole compile (`-j 4` there, `-j 6` when nothing else heavy is open). Size `-j` from the cores (`nproc` or `sysctl -n hw.ncpu`) and about 2 GB of free memory per job, and pass it explicitly: `cmake --build <worktree>/build --target ssb64 -j <n>`. Worktree first-builds are full from-scratch (no shared cache with main tree), so this matters most the first time.
+- **Cap build parallelism to what the machine's memory holds.** Bare `-j` lets the build spawn one compiler per logical core; libultraship's Debug C++ TUs hold 1–2 GB resident each, so too many in parallel push the machine into swap for the whole compile. Size `-j` from the cores (`nproc` or `sysctl -n hw.ncpu`) and about 2 GB of free memory per job, and pass it explicitly: `cmake --build <worktree>/build --target ssb64 -j <n>`. Worktree first-builds are full from-scratch (no shared cache with main tree), so this matters most the first time.
 - The binary loads `BattleShip-Remix.o2r` (`BattleShip.o2r` for the vanilla build; ROM-derived, user-extracted) and `f3d.o2r` (shaders) from its CWD at launch; without them it exits with `archive ... does not exist`. `new-worktree.sh` symlinks both from the main tree's `build/` into the worktree's `build/`. If the main tree has never been extracted, run `cmake --build <main-tree>/build --target ExtractAssets` there first so the symlinks resolve. (`ssb64.o2r` was an early-development port-asset archive; it is no longer produced or loaded — the build never contains ROM-derived data beyond the user's own first-run `.o2r`.)
 
 ---
@@ -164,6 +165,9 @@ A test build for a reporter is the same workflow run by hand with a release cand
 (`gh workflow run release-remix.yml --ref feature/remix-port -f version=v2.0.1-port.<next>-rc.1`): no tag and no release.
 The updater offers the last published release to it, because it only checks that the versions differ. Link the artifact
 on the issue and tell the reporter not to accept the update until the next release is out.
+
+After a release is published, check that every store serves it with the `store-upkeep` skill. Replies, listing edits and
+messages to store teams need the owner's yes first.
 
 ---
 

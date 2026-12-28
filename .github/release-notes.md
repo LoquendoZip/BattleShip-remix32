@@ -1,20 +1,19 @@
 ## Highlights
 
-- **Link's bombs and the hammer end when they should on some Windows PCs.** When Windows placed the game's memory below
-  4 GB, items were never removed: an exploded bomb kept hurting whoever touched the spot, and a hammer never ran out
-  (issue #25).
-- **Fewer short freezes during play.** The game no longer waits for the disk to write its log in the middle of a frame.
-- **Texture packs no longer freeze the game while they load.** A texture that is not ready shows the original one for a
-  moment and changes when the pack's version is loaded (issue #26).
-- **Holding B on controllers 3 and 4 leaves the 12-Character Battle character select again.** It had stopped working in
-  the previous release.
-- **The pause legends keep their texts after the first pause of a match**, and so does the reset request of the
-  12-Character Battle. When the pause ends or the match is reset, the texts and the icons now leave the screen together.
-- **The Android touch controls can be resized.** Open the menu and go to Settings > Input Mappings > Touch Controls Size,
-  from 50% to 150%. Large sizes stop growing where the buttons would overlap (issue #29).
+- **One-click setup in RecompLauncher.** The launcher asks for your ROM, extracts the game data, backs up your save and
+  installs the updates. The save, settings and mods now live in the launcher's folder for the game (`recompdata`). If you
+  already played through the launcher, copy your old `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` there: see
+  "RecompLauncher" in the README.
+- **The macOS app shows its real version in Finder** instead of 0.0.0, and says that it needs macOS 15 or later. Before, an
+  older system tried to open it and failed.
+- **Portable mode on Linux.** Create a `BattleShip-Remix-data` folder next to the AppImage, or start it with
+  `--data-dir <folder>`, and the save, settings, logs, texture packs and mods stay there. Without them nothing changes. See
+  "Portable mode" in the README (issue #27).
+- **C mods load in the Linux AppImage.** Mods in the folder that **Open Mods Folder** opens were ignored.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
-Switch builds up to `v2.0.1-port.9` still download the bare `BattleShip-Remix.nro`, so that file stays in this release.
+The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the
+game anymore: unzip `BattleShip-Remix-switch.zip` to the SD card once, and later updates install in the game again.
 
 ## Install
 
@@ -51,12 +50,11 @@ system).
 
 | File | Platform |
 |---|---|
-| `BattleShip-Remix.dmg` | macOS (Apple Silicon) |
-| `BattleShip-Remix-macos.zip` | macOS (Apple Silicon), the `.app` zipped; the in-game updater downloads it |
+| `BattleShip-Remix.dmg` | macOS 15 or later (Apple Silicon) |
+| `BattleShip-Remix-macos.zip` | macOS 15 or later (Apple Silicon), the `.app` zipped; the in-game updater downloads it |
 | `BattleShip-Remix-x86_64.AppImage` | Linux x86_64 |
 | `BattleShip-Remix-windows-x64.zip` | Windows x64 |
 | `BattleShip-Remix-switch.zip` | Nintendo Switch homebrew (`.nro`, `f3d.o2r`, `config.yml`, the fonts in `assets/custom/fonts/`) |
-| `BattleShip-Remix.nro` | The Switch `.nro` alone, kept for builds up to `v2.0.1-port.9` (their updater downloads it); newer builds update from the Switch zip |
 | `BattleShip-Remix-android.apk` | Android arm64-v8a, Android 7+ |
 | `BattleShip-Remix-ps5-PPSA99264.zip` | PlayStation 5 homebrew title folder (`PPSA99264/`) |
 | `SHA256SUMS.txt` | Checksums |

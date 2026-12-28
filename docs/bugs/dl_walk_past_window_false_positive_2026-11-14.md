@@ -56,5 +56,5 @@ The G_DL push check keeps the whole 64 KiB window: it sees computed addresses be
 - The Windows report is not confirmed as this bug: it needs `logs\BattleShip-Remix.log` with the "walked past" line.
   Large allocations on Windows start 64 KiB apart, which makes a list right after the arena less likely there.
 - The push check still rejects a host pointer to a legitimate list inside the window (only that sub-list is lost).
-- The "walked past registered DL range" stutter listed for the Switch in `docs/remix/ROADMAP.md` may be the same
+- The "walked past registered DL range" stutter listed for the Switch in `docs/switch_port_2026-10-12.md` may be the same
   family; not retested.

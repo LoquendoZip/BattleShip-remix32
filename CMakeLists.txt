@@ -582,6 +582,10 @@ list(FILTER SSB64_SRC_PORT EXCLUDE REGEX "port/coroutine_test\\.cpp$")
 if (DISABLE_SCRIPTING)
     list(FILTER SSB64_SRC_PORT EXCLUDE REGEX "port/mods/")
 endif()
+# Portable mode is Linux desktop only (POSIX setenv, AppImage variables).
+if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(FILTER SSB64_SRC_PORT EXCLUDE REGEX "port/portable_mode\\.cpp$")
+endif()
 if (CMAKE_SYSTEM_NAME STREQUAL "Android")
     # libtorch_runner.so wraps android_torch_bridge.cpp separately; keep
     # it out of libmain.so so the static libtorch + its FetchContent'd
@@ -1753,3 +1757,12 @@ add_subdirectory(tests/port_log)
 
 # Headless unit tests of the texture pack decode queue (tests/hires): cmake --build <build> --target run_hires_tests
 add_subdirectory(tests/hires)
+
+# Headless unit tests of the launcher support (tests/launcher_support): cmake --build <build> --target run_launcher_support_tests
+add_subdirectory(tests/launcher_support)
+
+# Headless unit tests of the mod search (tests/mods): cmake --build <build> --target run_mod_discovery_tests
+add_subdirectory(tests/mods)
+
+# Headless unit tests of the portable folder (tests/portable_mode): cmake --build <build> --target run_portable_mode_tests
+add_subdirectory(tests/portable_mode)

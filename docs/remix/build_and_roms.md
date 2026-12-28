@@ -17,7 +17,7 @@ Build trees keep the intermediate files; every finished deliverable goes to `dis
 | macOS | `build-bundle-<version>/` (`scripts/package-macos.sh`); `build-macos-release/` (`scripts/macos/package-remix-contained.sh`) | `BattleShip-Remix.app`, `BattleShip-Remix.dmg`, `BattleShip-Remix-macos.zip`; the test package as `BattleShip-Remix-<version>-macOS-<arch>.dmg` and `.zip` |
 | Linux | `build-bundle-linux-<version>/` (`scripts/package-linux.sh`); `build-linux-release/` (`scripts/linux/package-remix-appimage.sh`, binary only) | `BattleShip-Remix.AppDir/`, `BattleShip-Remix-x86_64.AppImage`; the test package as `BattleShip-Remix-<version>-linux-x86_64.AppImage` |
 | Windows | `build-bundle-win-<version>-<flavor>\` (`scripts/package-windows.ps1`) | `BattleShip-Remix\` (staged folder), `BattleShip-Remix-windows-x64.zip` |
-| Switch | `build-switch/` (`scripts/switch/build.sh`, `scripts/switch/pack.sh`) | `SD/switch/BattleShip-Remix/` (SD card layout), `battleship-switch-sdk.tar.zst` (`pack.sh --sdk`); in CI also `BattleShip-Remix-switch.zip` and `BattleShip-Remix.nro` |
+| Switch | `build-switch/` (`scripts/switch/build.sh`, `scripts/switch/pack.sh`) | `SD/switch/BattleShip-Remix/` (SD card layout), `battleship-switch-sdk.tar.zst` (`pack.sh --sdk`); in CI also `BattleShip-Remix-switch.zip` |
 | Switch 2 (experimental) | `build-switch2/` (`scripts/switch/build-switch2.sh`) | none locally (the `.nro` stays in the build tree); the manual `build-switch2.yml` workflow keeps `BattleShip-Remix-switch2.zip` as a workflow artifact, never as a release asset |
 | Android | `android/app/build/` (Gradle) | `BattleShip-Remix-android.apk` (copied by the release CI; a local Gradle build leaves the APK under `android/app/build/outputs/apk/`) |
 | PS5 | `build-ps5/` (`scripts/ps5/build.sh`; the boilerplate stage stays in `build-ps5/ps5-app/`) | `PPSA99264/` (title folder), `BattleShip-Remix-ps5-PPSA99264.zip` (its top folder is `PPSA99264/`) |
@@ -117,8 +117,8 @@ To redo only the assets: `cmake --build build --target ExtractAssets`.
 These packages **embed `BattleShip-Remix.o2r`**, which is derived from the ROM. They are for personal use only and are never redistributed. A distributable package does
 not carry the `.o2r`: it is extracted from the user's ROM on first run, as `scripts/package-macos.sh`, `scripts/package-linux.sh` and
 `scripts/package-windows.ps1` do for every version. The fork's releases come from `.github/workflows/release-remix.yml`: a `v*` tag builds the
-macOS `.dmg` (ad-hoc signed, not notarized) and `BattleShip-Remix-macos.zip` (the `.app` zipped with `ditto`, which the macOS updater downloads), the Linux AppImage, the Windows zip, the Switch SD-card zip (without `.o2r`; the Switch updater downloads this zip) plus the bare
-`BattleShip-Remix.nro` (kept for one transitional release, because Switch builds up to `v2.0.1-port.9` download it by name; drop it in the release after the one that ships the zip updater), the Android arm64 APK and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
+macOS `.dmg` (ad-hoc signed, not notarized) and `BattleShip-Remix-macos.zip` (the `.app` zipped with `ditto`, which the macOS updater downloads), the Linux AppImage, the Windows zip, the Switch SD-card zip (without `.o2r`; the Switch updater downloads this zip),
+the Android arm64 APK and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
 body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (`AGENTS.md`, "Releases"). The Remix build's updater reads
 `lucasliet/BattleShip-remix` releases (`port/enhancements/Updater.cpp`). The inherited upstream workflows (`release.yml`, `build*.yml`) are disabled in the fork.
 
@@ -129,6 +129,7 @@ body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (
   `scripts/linux/Dockerfile.jammy`, keeps the binary in `build-linux-release/` and writes the AppImage to `dist/linux/`. To run the release script `scripts/package-linux.sh` on a Linux host
   instead, `scripts/linux/setup-appimage-tools.sh` puts the same pinned `appimagetool` and `linuxdeploy` in `.toolchain/host/bin`; then
   `PATH="$PWD/.toolchain/host/bin:$PATH" APPIMAGE_EXTRACT_AND_RUN=1 scripts/package-linux.sh`.
+- Both macOS scripts set the minimum system of the `.app` from its executables and dylibs (`scripts/macos/min-system-version.sh`), so a Homebrew dylib built for a newer macOS raises it.
 - The version comes from `DIST_VERSION`, default `2.0.1-port.<short HEAD>`. Check that the `.o2r.recipe` in `build/` matches the binary's recipe hash (the `SSB64 asset recipe hash` line of the CMake configure) before packaging.
 
 ## Installing a release package of BattleShip-Remix
@@ -148,6 +149,85 @@ body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (
 
 Checked on 2026-11-06 with `SHIP_HOME` pointing at an empty folder that held only `baserom.remix.z64` and `f3d.o2r`: the
 game extracted a 59 MB `BattleShip-Remix.o2r` and booted to the Remix splash (`first_run: extracted BattleShip-Remix.o2r`).
+
+## RecompLauncher (desktop)
+
+A port-only extension for [RecompLauncher](https://github.com/elripalda/RecompLauncher), which reads `recomplauncher.json`
+(its guide is `docs/DEVELOPERS.md` there). `scripts/package-linux.sh`, `scripts/package-windows.ps1` and
+`scripts/package-macos.sh` ship the file in the Remix packages: at the AppDir root, next to the `.exe`, and next to the
+`.app` in the zip. The code is in `port/launcher_support.{h,cpp}`:
+
+- `RECOMPLAUNCHER_DATA=<folder>`: becomes `SHIP_HOME`, so every data path moves there, `ssb64.log` goes to its `logs/`, and
+  C mods are searched in its `mods/` and then next to the executable, the launcher's copy winning. `.tcc/` still comes from the
+  executable's folder when the data folder has none. It wins over a `SHIP_HOME` that was already set and over the Linux
+  [portable mode](#portable-mode-linux-desktop), `--data-dir` included. libultraship reads `SHIP_HOME` on Windows too since this support.
+- `RECOMPLAUNCHER=1`: the game never checks for updates or offers one, since the launcher installs the releases.
+- `--game=<path>` or `--game <path>`: ROM to extract when the archive is missing or out of date. Use an absolute path with
+  the AppImage, whose `AppRun` changes the working directory.
+- `--prepare`: extracts the archive without a window and exits. It prints `progress <0..1> <text>` lines. When the archive
+  already matches the asset recipe it does nothing and exits with 0. A ROM with another header is refused with
+  `wrong-input game <reason>`, which sends the player back to the file picker: the original game and the Remix share the
+  game code `NALE`, so the launcher's own check cannot tell them apart.
+
+Without the variables and the flags nothing changes. The `dumps` entry of the manifest holds the size and CRC32 of the ROM
+whose SHA-1 is listed in "Required ROMs". The manifest has no `settings`: the launcher's guide does not say how it writes
+nested JSON keys, which `BattleShip.cfg.json` uses. When a file of `saves` moves, change its entry in place and keep the
+order, because the launcher matches backups by position.
+
+Source parity: the original has no launcher or data folder. No game rule, save content or write timing changes; see
+[deviations](deviations.md) 5.11. Unit tests: `cmake --build <build> --target run_launcher_support_tests`.
+
+Checked on 2026-12-26 on a desktop Linux, offscreen, with the files laid out as in the unpacked AppImage and the
+launcher's variables set by hand: `--prepare` with the original game, a truncated Remix ROM, no ROM path, the right ROM
+and a second run; a VS match with every file written in the launcher's folder and none elsewhere; a mod mounted from its
+`mods/`; no request to the release API. The control without the variables did make that request, kept its usual paths
+and drew the same frame. After the portable mode was merged with this support, the packaged AppImage was run the same
+way, offscreen, in a VS match with a C mod: with the launcher's variables, with them plus `--data-dir` (its folder
+stayed empty), with the portable folder, and with none of them. Each run kept its files in its own folder, ran the mod
+and drew the same frame. A development build with the same mod in both `mods/` folders mounted only the launcher's copy.
+An error with `--prepare` opens no message box. Not run: the launcher itself, Windows and macOS.
+
+## Portable mode (Linux desktop)
+
+A port-only extension (#27), off by default. It moves the data folder (save, `BattleShip.cfg.json`, `ssb64.log`, `logs/`,
+extracted `.o2r`, ROM lookup and `mods/`) to a folder chosen by the player. The player's guide is in the `README.md`.
+
+`port/portable_mode.{h,cpp}` resolves the folder once, at the start of `main` and before the log opens, and exports it as
+`SHIP_HOME`, which libultraship already reads for every data path. The first match applies:
+
+1. `RECOMPLAUNCHER_DATA`, the folder of [RecompLauncher](#recomplauncher-desktop): the portable mode stays off, even with
+   `--data-dir` or the folder next to the AppImage.
+2. `SHIP_HOME` set by the player: nothing changes, `ssb64.log` included.
+3. `--data-dir <folder>` or `--data-dir=<folder>`: created when missing. A leading `~/` is the user's home. A relative
+   path starts from the directory the game was called from. AppRun changes the working directory, so it passes the
+   original one in `SSB64_LAUNCH_DIR`; the AppImage runtime sets `$OWD` only when it mounts with FUSE. When that
+   directory is unknown (it was deleted, for example), a relative path stops the launch and an absolute one still works.
+   `..` after a link is the parent of the folder the link points to, as in the shell's `mkdir`; after a missing folder it
+   stops the launch.
+4. `<app name>-data/` next to the AppImage, then next to the executable. A bare `mods/` there does not turn the mode on.
+   A link to a missing folder counts as present, so an unplugged drive stops the launch.
+5. The usual data folder.
+
+In the first two cases `--data-dir` is ignored and the log says so.
+
+While the mode is on, `SSB64_PORTABLE_HOME` repeats `SHIP_HOME`. A process that starts with both equal was opened by a
+portable game (through its file manager, for example), so it drops them and resolves its own folder. The updater restarts
+the game with `--data-dir`, so the mode stays on.
+
+`SSB64_LOG_PATH` still overrides the path of `ssb64.log`. A flag without a value or a folder that cannot be written stops
+the launch with a message, so the save never goes silently to another place. Data is never moved between folders.
+
+Source parity: the original saves to the cartridge's SRAM and has no data folder. The mode changes no game rule, save content
+or write timing; see [deviations](deviations.md) 5.12.
+
+Checked on 2026-12-24 with the AppImage of `scripts/package-linux.sh` on a desktop Linux, offscreen, with a temporary
+`HOME`, each run playing 420 frames of a VS match: the folder next to the AppImage, a first launch that extracts the ROM
+into it, a script that calls `--data-dir .`, another relative `--data-dir`, `--data-dir=~/x`, the folder and `--data-dir .`
+without FUSE (`--appimage-extract-and-run`), a call from a linked directory, a link to a missing folder, `link/../save`,
+a relative path from a deleted directory, a manual `SHIP_HOME`, a restart as the updater does it, a second copy opened
+by a portable game, and a control without folder or flag, which kept the previous paths. The portable runs wrote nothing
+to the usual data folder. Not run on a Batocera device. Unit tests: `cmake --build <build> --target
+run_portable_mode_tests`.
 
 ## Switch build (BattleShip and BattleShip-Remix)
 
@@ -195,7 +275,7 @@ On the Switch, "Download Update" downloads the release asset `BattleShip-Remix-s
 stays as `.old` until the swap succeeds). "Restart Game" relaunches it through `envSetNextLoad`. At the next boot, before libultraship opens any file, the pending files
 (`f3d.o2r`, `config.yml`, `gamecontrollerdb.txt`, `assets/`, `README.txt`) are moved into place: HOS cannot replace open files and libnx `rename` does not overwrite, so each existing file is first moved aside as `.old`.
 If applying fails, the system error screen names the file and tells the player to delete the `update-pending` folder or reinstall from the zip. The user's `BattleShip-Remix.o2r` and `.o2r.recipe` are not in the zip and are never touched:
-when a release changes the asset recipe, the user still copies a freshly extracted `.o2r` and `.recipe` from a desktop build. Builds up to `v2.0.1-port.9` download the bare `BattleShip-Remix.nro` by name, so that asset stays published for one transitional release.
+when a release changes the asset recipe, the user still copies a freshly extracted `.o2r` and `.recipe` from a desktop build. Builds up to `v2.0.1-port.9` looked for a bare `BattleShip-Remix.nro` asset, published up to `v2.0.1-port.18`; they now need one manual install from the zip.
 Code: `port/enhancements/UpdaterSwitch.cpp` and `port/switch_update_apply.cpp` (libcurl through the
 `switch-curl` portlib, pinned in `scripts/switch/packages.lock`; TLS is the console's own ssl service), shared logic and tests in `UpdateRelease.cpp`/`UpdateInstall.cpp`/`UpdateZipInstall.cpp`
 (`cmake --build build --target run_updater_tests`).

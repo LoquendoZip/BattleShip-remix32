@@ -38,5 +38,8 @@ The final image equals the previous build's (frame 890). Also run: the pack as a
 the character select into a match, and quitting while textures decode. Unit tests:
 `cmake --build <build> --target run_hires_tests`, also clean under ThreadSanitizer.
 
-**Not tested.** Windows and Direct3D 11, macOS, Android, Switch and PS5. The upload of a very large texture can still
+**Confirmed by the reporter** on Windows with the pack on (test build, 2026-12-26): in about 14 minutes 2 frames took more
+than 50 ms, one at boot and one on the character select, and none in a match.
+
+**Not tested.** macOS, Android, Switch and PS5. The upload of a very large texture can still
 take part of a frame.

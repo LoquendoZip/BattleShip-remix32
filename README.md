@@ -72,7 +72,7 @@ sdmc:/switch/BattleShip-Remix/
 
 ## How the Remix port was done and validated
 
-- **Plan and history:** [`docs/remix/ROADMAP.md`](docs/remix/ROADMAP.md), milestone by milestone, with the evidence of each task.
+- **Plan and history:** [`docs/remix/ROADMAP.md`](docs/remix/ROADMAP.md): open work, standing decisions and one row per closed milestone, with the documents that hold its details.
 - **Method:** [`docs/remix/porting_guide.md`](docs/remix/porting_guide.md) (reading the Remix source, resolving addresses, the hook convention for vanilla code) and [`docs/remix/architecture.md`](docs/remix/architecture.md).
 - **Patch audit:** every `OS.patch_start` of the Remix source (2007), its 80 direct `origin` writes and its 988 character-table patches were mapped to the decomp function they land in (`tools/audit_remix_patches.py`) and compared with the port by hand. Each gap got a ledger ID and was closed with a test ([`docs/remix/patch_audit.md`](docs/remix/patch_audit.md), [`docs/remix/patch_audit_scopes.md`](docs/remix/patch_audit_scopes.md)); [`docs/remix/parity.md`](docs/remix/parity.md) is the per-file summary.
 - **Tests:** unit tests for the pure rules (`tests/remix/`), headless in-game smoke tests driven by input scripts (the `remix-smoke-tests` skill in `.claude/skills/`: VS matches, special-move matrices, stage and item sweeps, CSS and mode flows, audio dumps), and screen comparisons against the real Remix ROM in a reference emulator ([`docs/remix/notes/i8_reference_emulator.md`](docs/remix/notes/i8_reference_emulator.md)).
@@ -128,6 +128,37 @@ Everything below comes from BattleShip and is toggleable in-game from the ESC me
 
 - Runs natively on **macOS (Apple Silicon), Linux, Windows, Android, Nintendo Switch and PlayStation 5**
 - First-run ROM-extraction wizard, built-in update checker/downloader, and Discord Rich Presence
+
+## RecompLauncher (Windows, Linux, macOS)
+
+[RecompLauncher](https://recomplauncher.com/game/battleship-remix) asks for your Smash Remix 2.0.1 ROM once, extracts the
+game data and starts the game. The save, settings, logs and `mods/` then stay in the launcher's folder for the game
+(`recompdata`), and the launcher installs the updates instead of the game.
+
+A copy played in the launcher before this support kept its files elsewhere, and they are not moved for you. To bring them,
+close the game and copy `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` into `recompdata`. They are in the game's
+folder on Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/`
+on macOS.
+
+Other launchers and scripts can use `--game=<path of the ROM>`, and `--prepare` to extract the game data without a window.
+
+## Portable mode (Linux)
+
+By default the AppImage keeps its files in `~/.local/share/BattleShip-Remix/`. To keep the save, settings, logs,
+extracted game data and `mods/` (C mods and texture packs) next to the game, use either:
+
+- **A folder:** create an empty `BattleShip-Remix-data` folder next to the AppImage. The game uses it on every launch.
+- **A flag:** `--data-dir <folder>`, for launchers and scripts. The folder is created when it is missing, and a relative
+  path starts from where you call the AppImage. This keeps everything beside the AppImage:
+
+  ```bash
+  cd /path/to/BattleShip-Remix && exec ./BattleShip-Remix-x86_64.AppImage --data-dir . "$@"
+  ```
+
+The `SHIP_HOME` environment variable, when set, wins over both, and `--data-dir` wins over the folder. In RecompLauncher,
+the launcher's folder wins over all of them. Nothing is moved for you: to bring an existing save and settings, close the
+game and copy the contents of `~/.local/share/BattleShip-Remix/` into the new folder. Remove the folder or the flag to go
+back to the default. The game refuses to start when it cannot write to the folder. The in-game updater keeps the mode.
 
 ## About the BattleShip port
 
