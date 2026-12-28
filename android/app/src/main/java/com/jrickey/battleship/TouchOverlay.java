@@ -2,6 +2,7 @@ package com.jrickey.battleship;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -18,6 +19,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,26 +30,17 @@ import java.util.List;
  * On-screen touch controls for the SSB64 port.
  *
  * Layout (landscape):
- *   - Bottom-left corner: fixed-anchor virtual analog stick ({@link AnalogStickView}),
- *     which takes touches from the whole left half.
- *   - Right half: face-button cluster.
- *   - Top corners: shoulder/trigger buttons (Z, R) and the menu hamburger.
+ *   - Left: digital D-pad above a fixed-anchor analog stick.
+ *   - Right: A/B face buttons and a four-way C-pad.
+ *   - Top-right: L, Z and R; top-left: menu shortcut.
  *
- *        [≡]                                          [Z]    [R]
- *
- *
- *                                                        [B]    [A]
- *                                                            [Start]
- *
- * Mappings (match libultraship's N64-to-SDL defaults in
- * ControllerDefaultMappings.cpp):
- *
- *     A     = SDL_CONTROLLER_BUTTON_A
- *     B     = SDL_CONTROLLER_BUTTON_B
- *     Start = SDL_CONTROLLER_BUTTON_START
- *     Z     = SDL_CONTROLLER_AXIS_TRIGGERLEFT  (full positive, axis-mapped — Z is a digital button on real N64, but LUS maps it from a controller trigger axis)
- *     R     = SDL_CONTROLLER_AXIS_TRIGGERRIGHT (full positive — same story)
- *     Menu  = SDL_KEYDOWN F1 (matches Gui.cpp's TOGGLE_BTN)
+ * Mappings follow the pinned libultraship N64-to-SDL defaults:
+ *     A/B/Start = SDL controller buttons A/B/START
+ *     L         = SDL controller LEFTSHOULDER
+ *     D-pad     = SDL controller DPAD_UP/DOWN/LEFT/RIGHT
+ *     C-pad     = SDL controller RIGHTX/RIGHTY axis directions
+ *     Z/R       = SDL controller TRIGGERLEFT/TRIGGERRIGHT
+ *     Menu      = deferred menu toggle (F1 equivalent)
  *
  * LUS's SDLButtonToAnyMapping picks the virtual gamepad up via the
  * Xbox-360 vendor/product signature attached on the native side
@@ -112,6 +105,8 @@ public final class TouchOverlay {
     /** Every resizable control of the installed overlay, and the size they have now. */
     private static final List<ScaleListener> sScaleListeners = new ArrayList<>();
     private static int sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
+    private static boolean sEditMode;
+    private static int sPhysicalGamepadCount;
 
     /** Tear down listeners/pollers registered by install(). Call from the
      *  Activity's onDestroy. */
@@ -138,6 +133,8 @@ public final class TouchOverlay {
         FrameLayout root = new FrameLayout(activity);
         sScaleListeners.clear();
         sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
+        sEditMode = false;
+        sPhysicalGamepadCount = 0;
 
         // Two sibling layers under `root`, so we can show/hide them
         // independently:
@@ -159,6 +156,10 @@ public final class TouchOverlay {
         // because they group logically distinct controls (gameplay vs. menu).
         FrameLayout gameplayLayer = new FrameLayout(activity);
         FrameLayout menuLayer     = new FrameLayout(activity);
+        // Each finger must be routed to the child control it actually touches.
+        root.setMotionEventSplittingEnabled(true);
+        gameplayLayer.setMotionEventSplittingEnabled(true);
+        menuLayer.setMotionEventSplittingEnabled(true);
 
         // Left half of gameplayLayer: analog stick capture region.
         AnalogStickView stick = new AnalogStickView(activity);
@@ -206,20 +207,29 @@ public final class TouchOverlay {
                      Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 24);
 
         // ── Shoulder/trigger row (top-right corner) ─────────────────────
-        // Z and R map to trigger axes; see setTrigger() helper for the
-        // raw-value convention.
+        // L is a digital SDL shoulder; Z and R are trigger axes in LUS's defaults.
+        addBtnButton(activity, gameplayLayer, "L", TouchControlsScale.SDL_BUTTON_LEFT_SHOULDER,
+                     R.drawable.btn_n64_r, TouchControlsScale.SHOULDER_DIAMETER_DP,
+                     Gravity.TOP | Gravity.END, 236, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
         addAxisButton(activity, gameplayLayer, "Z",
                       SDL_CONTROLLER_AXIS_TRIGGERLEFT,
                       R.drawable.btn_n64_z, TouchControlsScale.SHOULDER_DIAMETER_DP,
-                      Gravity.TOP | Gravity.END,   130, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
+                      Gravity.TOP | Gravity.END, 130, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
         addAxisButton(activity, gameplayLayer, "R",
                       SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
                       R.drawable.btn_n64_r, TouchControlsScale.SHOULDER_DIAMETER_DP,
-                      Gravity.TOP | Gravity.END,    24, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
+                      Gravity.TOP | Gravity.END, 24, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
+
+        // ── Combined four-way D-pad and C-pad ───────────────────────────
+        addDirectionalPad(activity, gameplayLayer, "dpad", false,
+                           Gravity.TOP | Gravity.START, 24, 104);
+        addDirectionalPad(activity, gameplayLayer, "cpad", true,
+                           Gravity.TOP | Gravity.END, 300, 150);
 
         // ── Menu (top-left corner) — lives in its own layer. ────────────
         addMenuButton(activity, menuLayer, R.drawable.btn_n64_menu, 70,
                       Gravity.TOP | Gravity.START, 24, 24);
+        addEditButton(activity, gameplayLayer);
 
         root.addView(gameplayLayer, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -286,8 +296,10 @@ public final class TouchOverlay {
         Log.i(TAG, "touch controls size: " + percent + "%");
     }
 
+    static boolean isEditMode() { return sEditMode; }
+
     static boolean areVirtualControlsActive() {
-        return countGamepads() == 0;
+        return sPhysicalGamepadCount == 0;
     }
 
     private static void updateSystemGestureExclusion(View gameplayLayer) {
@@ -335,7 +347,7 @@ public final class TouchOverlay {
             @Override public void run() {
                 refreshControlsScale(root);
                 refreshOverlayVisibility(gameplayLayer, menuLayer);
-                ui.postDelayed(this, 100);
+                ui.postDelayed(this, 200);
             }
         };
         sUiHandler = ui;
@@ -375,6 +387,7 @@ public final class TouchOverlay {
 
         Runnable refresh = () -> {
             int count = countGamepads();
+            sPhysicalGamepadCount = count;
             Log.i(TAG, "controller-watch: gamepads=" + count
                      + " overlay=" + (count > 0 ? "hidden" : "shown"));
             refreshOverlayVisibility(gameplayLayer, menuLayer);
@@ -421,6 +434,50 @@ public final class TouchOverlay {
     // Three variants share the same layout + press-feedback path; only
     // the touch handler differs (button / axis / menu-toggle).
 
+    private interface PressAction {
+        void onPressed(boolean pressed);
+    }
+
+    /** Tracks one pointer per control so another finger cannot activate or release it accidentally. */
+    private static void installPressListener(View view, PressAction action) {
+        final int[] activePointerId = { -1 };
+        view.setOnTouchListener((v, ev) -> {
+            if (sEditMode) return handlePositionEditTouch(v, ev);
+            int index = ev.getActionIndex();
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    if (activePointerId[0] < 0
+                            && MenuInputPolicy.isPointInside(ev.getX(index), ev.getY(index),
+                                                             v.getWidth(), v.getHeight())) {
+                        activePointerId[0] = ev.getPointerId(index);
+                        action.onPressed(true);
+                        setPressedVisuals(v, true);
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_POINTER_UP:
+                    if (activePointerId[0] == ev.getPointerId(index)) {
+                        activePointerId[0] = -1;
+                        action.onPressed(false);
+                        setPressedVisuals(v, false);
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    if (activePointerId[0] >= 0) {
+                        activePointerId[0] = -1;
+                        action.onPressed(false);
+                        setPressedVisuals(v, false);
+                    }
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    return activePointerId[0] >= 0;
+                default:
+                    return activePointerId[0] >= 0;
+            }
+        });
+    }
+
     /** Plain SDL button — DOWN sets, UP clears. */
     private static void addBtnButton(Context ctx, FrameLayout root,
                                      String label, int sdlButton,
@@ -429,27 +486,10 @@ public final class TouchOverlay {
                                      int marginEndDp, int marginVerticalDp) {
         View v = buildButton(ctx, root, label, drawableRes, diameterDp,
                              gravity, marginEndDp, marginVerticalDp);
-        v.setOnTouchListener((view, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    setButton(sdlButton, true);
-                    setPressedVisuals(view, true);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_POINTER_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    setButton(sdlButton, false);
-                    setPressedVisuals(view, false);
-                    return true;
-                default:
-                    return false;
-            }
-        });
+        installPressListener(v, pressed -> setButton(sdlButton, pressed));
     }
 
-    /** Trigger-axis button. Press/release routes through {@link #setTrigger}
-     *  so the half-range vs full-range axis convention lives in one place. */
+    /** Trigger-axis button using SDL's normalized trigger range. */
     private static void addAxisButton(Context ctx, FrameLayout root,
                                       String label, int sdlAxis,
                                       int drawableRes, int diameterDp,
@@ -457,23 +497,40 @@ public final class TouchOverlay {
                                       int marginEndDp, int marginVerticalDp) {
         View v = buildButton(ctx, root, label, drawableRes, diameterDp,
                              gravity, marginEndDp, marginVerticalDp);
-        v.setOnTouchListener((view, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    setTrigger(sdlAxis, true);
-                    setPressedVisuals(view, true);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_POINTER_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    setTrigger(sdlAxis, false);
-                    setPressedVisuals(view, false);
-                    return true;
-                default:
-                    return false;
+        installPressListener(v, pressed -> setTrigger(sdlAxis, pressed));
+    }
+
+    /** Shared state for the two directions of one SDL axis. */
+    private static final class AxisDirectionState {
+        private final int axis;
+        private boolean negativePressed;
+        private boolean positivePressed;
+
+        AxisDirectionState(int axis) {
+            this.axis = axis;
+        }
+
+        void setDirection(int direction, boolean pressed) {
+            if (direction < 0) {
+                negativePressed = pressed;
+            } else {
+                positivePressed = pressed;
             }
-        });
+            int value = negativePressed == positivePressed ? 0
+                : negativePressed ? TouchControlsScale.SDL_AXIS_MIN
+                                  : TouchControlsScale.SDL_AXIS_MAX;
+            setAxis(axis, value);
+        }
+    }
+
+    /** C-pad direction: LUS maps right-stick axis signs to the four C buttons. */
+    private static void addAxisDirectionButton(Context ctx, FrameLayout root,
+                                               String label, AxisDirectionState state, int direction,
+                                               int drawableRes, int diameterDp, int gravity,
+                                               int marginEndDp, int marginVerticalDp) {
+        View v = buildButton(ctx, root, label, drawableRes, diameterDp,
+                             gravity, marginEndDp, marginVerticalDp);
+        installPressListener(v, pressed -> state.setDirection(direction, pressed));
     }
 
     /** Menu-toggle button — single press → push F1 to SDL. No label. */
@@ -484,6 +541,7 @@ public final class TouchOverlay {
         View v = buildButton(ctx, root, /*label*/ null, drawableRes,
                              diameterDp, gravity, marginEndDp, marginVerticalDp);
         v.setOnTouchListener((view, ev) -> {
+            if (sEditMode) return handlePositionEditTouch(view, ev);
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                 case MotionEvent.ACTION_POINTER_DOWN:
@@ -530,8 +588,9 @@ public final class TouchOverlay {
             iv.setImageDrawable(bg);
             iv.setLayoutParams(lp);
             root.addView(iv);
+            registerPosition(iv, root, label == null ? "menu" : label);
             sScaleListeners.add(percent -> {
-                applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+                applyButtonScaleForView(ctx, iv, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
                 iv.setLayoutParams(lp);
             });
             return iv;
@@ -566,12 +625,224 @@ public final class TouchOverlay {
         host.addView(tv);
 
         root.addView(host);
+        registerPosition(host, root, label);
         sScaleListeners.add(percent -> {
-            applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+            applyButtonScaleForView(ctx, host, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
             host.setLayoutParams(lp);
             tv.setTextSize(labelSp * percent / 100f);
         });
         return host;
+    }
+
+    /** One compact four-way touch surface. D-pad sends SDL buttons; C-pad sends right-stick axes. */
+    private static void addDirectionalPad(Context ctx, FrameLayout root, String key,
+                                          boolean cPad, int gravity, int marginEndDp, int marginTopDp) {
+        DirectionalPadView pad = new DirectionalPadView(ctx, cPad);
+        int sizeDp = 116;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+            TouchControlsScale.scaledPx(sizeDp, TouchControlsScale.DEFAULT_PERCENT,
+                ctx.getResources().getDisplayMetrics().density),
+            TouchControlsScale.scaledPx(sizeDp, TouchControlsScale.DEFAULT_PERCENT,
+                ctx.getResources().getDisplayMetrics().density), gravity);
+        if ((gravity & Gravity.END) != 0) lp.rightMargin = dp(ctx, marginEndDp);
+        else lp.leftMargin = dp(ctx, marginEndDp);
+        lp.topMargin = dp(ctx, marginTopDp);
+        root.addView(pad, lp);
+        registerPosition(pad, root, key);
+        pad.setOnTouchListener((view, ev) -> sEditMode && handlePositionEditTouch(view, ev));
+        sScaleListeners.add(percent -> {
+            int size = TouchControlsScale.scaledPx(sizeDp, percent, ctx.getResources().getDisplayMetrics().density);
+            lp.width = size; lp.height = size;
+            if (!hasSavedPosition(pad)) {
+                int margin = dp(ctx, marginEndDp) * percent / 100;
+                if ((gravity & Gravity.END) != 0) { lp.rightMargin = margin; lp.leftMargin = 0; }
+                else { lp.leftMargin = margin; lp.rightMargin = 0; }
+                lp.topMargin = dp(ctx, marginTopDp) * percent / 100;
+            } else {
+                SharedPreferences prefs = ctx.getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
+                lp.gravity = Gravity.TOP | Gravity.START;
+                lp.leftMargin = Math.max(0, Math.round(prefs.getFloat(key + ".x", 0f) * Math.max(0, root.getWidth() - size)));
+                lp.topMargin = Math.max(0, Math.round(prefs.getFloat(key + ".y", 0f) * Math.max(0, root.getHeight() - size)));
+                lp.rightMargin = 0; lp.bottomMargin = 0;
+            }
+            pad.setScalePercent(percent);
+            pad.setLayoutParams(lp);
+        });
+    }
+
+    private static final class DirectionalPadView extends View {
+        private final boolean cPad;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private int activeX, activeY;
+        private int pointerId = -1;
+        DirectionalPadView(Context ctx, boolean cPad) { super(ctx); this.cPad = cPad; setScalePercent(100); }
+        void setScalePercent(int percent) { invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float w=getWidth(), h=getHeight(), cx=w/2f, cy=h/2f, radius=Math.min(w,h)*0.47f;
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(cPad ? Color.argb(205,35,105,245) : Color.argb(205,35,170,80));
+            canvas.drawCircle(cx,cy,radius,paint);
+            paint.setStyle(android.graphics.Paint.Style.STROKE); paint.setStrokeWidth(Math.max(2f,dp(getContext(),2)));
+            paint.setColor(Color.argb(220,255,255,255)); canvas.drawCircle(cx,cy,radius,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL); paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            paint.setTextSize(Math.max(14f, radius*0.42f));
+            paint.setColor(Color.WHITE);
+            canvas.drawText(cPad ? "C" : "✥",cx,cy+paint.getTextSize()*0.34f,paint);
+            paint.setTextSize(Math.max(12f,radius*0.28f));
+            canvas.drawText("▲",cx,cy-radius*0.40f+paint.getTextSize()*0.35f,paint);
+            canvas.drawText("▼",cx,cy+radius*0.48f,paint);
+            canvas.drawText("◀",cx-radius*0.47f,cy+paint.getTextSize()*0.35f,paint);
+            canvas.drawText("▶",cx+radius*0.47f,cy+paint.getTextSize()*0.35f,paint);
+        }
+        @Override public boolean onTouchEvent(MotionEvent ev) {
+            int idx=ev.getActionIndex();
+            switch(ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: case MotionEvent.ACTION_POINTER_DOWN:
+                    if(pointerId<0){pointerId=ev.getPointerId(idx); updateDirection(ev.getX(idx),ev.getY(idx));} return true;
+                case MotionEvent.ACTION_MOVE:
+                    if(pointerId>=0){int p=ev.findPointerIndex(pointerId);if(p>=0)updateDirection(ev.getX(p),ev.getY(p));} return true;
+                case MotionEvent.ACTION_UP: case MotionEvent.ACTION_POINTER_UP:
+                    if(pointerId==ev.getPointerId(idx)){pointerId=-1;setDirection(0,0);} return true;
+                case MotionEvent.ACTION_CANCEL: pointerId=-1;setDirection(0,0);return true;
+                default:return true;
+            }
+        }
+        private void updateDirection(float x,float y){
+            float dx=x-getWidth()/2f,dy=y-getHeight()/2f,dead=Math.min(getWidth(),getHeight())*0.16f;
+            if(Math.hypot(dx,dy)<dead){setDirection(0,0);return;}
+            float angle=(float)Math.atan2(dy,dx);
+            int nx=Math.abs(dx)>Math.abs(dy)*0.65f?(dx<0?-1:1):0;
+            int ny=Math.abs(dy)>Math.abs(dx)*0.65f?(dy<0?-1:1):0;
+            if(nx==0&&ny==0){if(Math.abs(dx)>Math.abs(dy))nx=dx<0?-1:1;else ny=dy<0?-1:1;}
+            setDirection(nx,ny);
+        }
+        private void setDirection(int x,int y){
+            if(cPad){setAxis(TouchControlsScale.SDL_AXIS_RIGHT_X,x* (x<0?32768:32767));setAxis(TouchControlsScale.SDL_AXIS_RIGHT_Y,y* (y<0?32768:32767));}
+            else {setButton(TouchControlsScale.SDL_BUTTON_DPAD_LEFT,x<0);setButton(TouchControlsScale.SDL_BUTTON_DPAD_RIGHT,x>0);
+                setButton(TouchControlsScale.SDL_BUTTON_DPAD_UP,y<0);setButton(TouchControlsScale.SDL_BUTTON_DPAD_DOWN,y>0);}
+        }
+    }
+
+    private static boolean hasSavedPosition(View view) {
+        Object tag=view.getTag();
+        if(!(tag instanceof PositionTag))return false;
+        String key=((PositionTag)tag).key;
+        return view.getContext().getSharedPreferences("touch_layout",Context.MODE_PRIVATE).contains(key+".x");
+    }
+
+    private static void applyButtonScaleForView(Context ctx, View view, FrameLayout.LayoutParams lp,
+                                                int diameterDp, int marginEndDp, int marginVerticalDp, int percent) {
+        boolean saved = hasSavedPosition(view);
+        applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
+        if (saved && view.getParent() instanceof FrameLayout) {
+            // Recalculate from normalized preferences AFTER changing the size.
+            // Keeping old pixel margins here races registerPosition() during Activity
+            // recreation and can restore a stale/default left margin (often x=0).
+            FrameLayout parent = (FrameLayout) view.getParent();
+            SharedPreferences prefs = ctx.getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
+            String key = ((PositionTag) view.getTag()).key;
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.leftMargin = Math.max(0, Math.round(prefs.getFloat(key + ".x", 0f)
+                * Math.max(0, parent.getWidth() - lp.width)));
+            lp.topMargin = Math.max(0, Math.round(prefs.getFloat(key + ".y", 0f)
+                * Math.max(0, parent.getHeight() - lp.height)));
+            lp.rightMargin = 0;
+            lp.bottomMargin = 0;
+        }
+    }
+
+    /** Saved positions use normalized coordinates to survive screen-size changes. */
+    private static final class PositionTag {
+        final String key;
+        int pointerId = -1;
+        float downRawX, downRawY, startX, startY;
+        PositionTag(String key) { this.key = key; }
+    }
+
+    private static void registerPosition(View view, FrameLayout parent, String key) {
+        view.setTag(new PositionTag(key));
+        view.post(() -> {
+            SharedPreferences prefs = view.getContext().getSharedPreferences("touch_layout", Context.MODE_PRIVATE);
+            if (!prefs.contains(key + ".x") || parent.getWidth() <= 0 || parent.getHeight() <= 0) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+            lp.gravity = Gravity.TOP | Gravity.START;
+            lp.leftMargin = Math.max(0, Math.round(prefs.getFloat(key + ".x", 0f) * Math.max(0, parent.getWidth() - view.getWidth())));
+            lp.topMargin = Math.max(0, Math.round(prefs.getFloat(key + ".y", 0f) * Math.max(0, parent.getHeight() - view.getHeight())));
+            view.setLayoutParams(lp);
+        });
+    }
+
+    /** API-24-compatible screen coordinate for a pointer in a moving child view. */
+    private static float rawCoordinate(View view, MotionEvent ev, int pointerIndex, boolean horizontal) {
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        return (horizontal ? ev.getX(pointerIndex) + location[0] : ev.getY(pointerIndex) + location[1]);
+    }
+
+    private static boolean handlePositionEditTouch(View view, MotionEvent ev) {
+        Object value = view.getTag();
+        if (!(value instanceof PositionTag)) return true;
+        PositionTag state = (PositionTag) value;
+        int index = ev.getActionIndex();
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (state.pointerId < 0) {
+                    state.pointerId = ev.getPointerId(index);
+                    state.downRawX = rawCoordinate(view, ev, index, true); state.downRawY = rawCoordinate(view, ev, index, false);
+                    state.startX = view.getX(); state.startY = view.getY();
+                }
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (state.pointerId < 0) return true;
+                int pointerIndex = ev.findPointerIndex(state.pointerId);
+                if (pointerIndex < 0) return true;
+                FrameLayout parent = (FrameLayout) view.getParent();
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+                lp.gravity = Gravity.TOP | Gravity.START;
+                lp.leftMargin = Math.max(0, Math.min(Math.max(0, parent.getWidth() - view.getWidth()),
+                    Math.round(state.startX + rawCoordinate(view, ev, pointerIndex, true) - state.downRawX)));
+                lp.topMargin = Math.max(0, Math.min(Math.max(0, parent.getHeight() - view.getHeight()),
+                    Math.round(state.startY + rawCoordinate(view, ev, pointerIndex, false) - state.downRawY)));
+                view.setLayoutParams(lp);
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                if (state.pointerId == ev.getPointerId(index)) {
+                    state.pointerId = -1;
+                    FrameLayout parentView = (FrameLayout) view.getParent();
+                    float nx = (float) view.getX() / Math.max(1, parentView.getWidth() - view.getWidth());
+                    float ny = (float) view.getY() / Math.max(1, parentView.getHeight() - view.getHeight());
+                    view.getContext().getSharedPreferences("touch_layout", Context.MODE_PRIVATE).edit()
+                        .putFloat(state.key + ".x", Math.max(0f, Math.min(1f, nx)))
+                        .putFloat(state.key + ".y", Math.max(0f, Math.min(1f, ny))).apply();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                state.pointerId = -1; return true;
+            default: return true;
+        }
+    }
+
+    private static void addEditButton(Context ctx, FrameLayout root) {
+        TextView edit = new TextView(ctx);
+        edit.setText("MOVER"); edit.setTextColor(Color.WHITE); edit.setTextSize(13f);
+        edit.setGravity(Gravity.CENTER);
+        edit.setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8));
+        edit.setBackgroundColor(Color.argb(210, 35, 85, 145));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP | Gravity.START);
+        lp.leftMargin = dp(ctx, 112); lp.topMargin = dp(ctx, 24);
+        root.addView(edit, lp);
+        edit.setOnClickListener(v -> {
+            sEditMode = !sEditMode;
+            edit.setText(sEditMode ? "GUARDAR" : "MOVER");
+            edit.setBackgroundColor(sEditMode ? Color.argb(230, 150, 90, 20) : Color.argb(210, 35, 85, 145));
+            Toast.makeText(ctx, sEditMode ? "Arrastra los botones y pulsa GUARDAR al terminar."
+                : "Distribución de controles guardada.", Toast.LENGTH_SHORT).show();
+        });
     }
 
     /**
