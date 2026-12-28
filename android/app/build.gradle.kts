@@ -172,6 +172,8 @@ android {
                     "-DUSE_AUTO_VCPKG=OFF",
                     "-DANDROID_STL=c++_shared",
                     "-DSSB64_VERSION=$ssb64Version",
+                    "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O3 -g -DNDEBUG",
+"-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O3 -g -DNDEBUG",
                 )
                 // The asset generators need Pillow; the repo's venv has it.
                 val venvPython = repoRoot.resolve(".toolchain/host/venv/bin/python")
