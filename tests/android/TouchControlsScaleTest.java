@@ -50,8 +50,8 @@ public final class TouchControlsScaleTest {
         int byWidth = TouchControlsScale.effectivePercent(requested, 708f, 1000f);
 
         // Then
-        assertEquals(114, byHeight, "360 dp of height for 314 dp of controls");
-        assertEquals(120, byWidth, "354 dp of half width for 295 dp of controls");
+        assertEquals(107, byHeight, "360 dp of height for 336 dp of controls");
+        assertEquals(114, byWidth, "354 dp of half width for 310 dp of controls");
     }
 
     private static void shouldNeverShrinkBelowDefault_whenScreenIsTiny() {
@@ -71,6 +71,18 @@ public final class TouchControlsScaleTest {
 
         // Then
         assertEquals(150, result, "no layout");
+    }
+
+    private static void shouldUseLibultrashipN64TouchMappings() {
+        assertEquals(9, TouchControlsScale.SDL_BUTTON_LEFT_SHOULDER, "L shoulder");
+        assertEquals(11, TouchControlsScale.SDL_BUTTON_DPAD_UP, "D-pad up");
+        assertEquals(12, TouchControlsScale.SDL_BUTTON_DPAD_DOWN, "D-pad down");
+        assertEquals(13, TouchControlsScale.SDL_BUTTON_DPAD_LEFT, "D-pad left");
+        assertEquals(14, TouchControlsScale.SDL_BUTTON_DPAD_RIGHT, "D-pad right");
+        assertEquals(2, TouchControlsScale.SDL_AXIS_RIGHT_X, "C-pad horizontal axis");
+        assertEquals(3, TouchControlsScale.SDL_AXIS_RIGHT_Y, "C-pad vertical axis");
+        assertEquals(-32768, TouchControlsScale.SDL_AXIS_MIN, "negative full axis");
+        assertEquals(32767, TouchControlsScale.SDL_AXIS_MAX, "positive full axis");
     }
 
     private static void shouldScalePixels() {
@@ -120,6 +132,8 @@ public final class TouchControlsScaleTest {
                 TouchControlsScaleTest::shouldNeverShrinkBelowDefault_whenScreenIsTiny);
         run("shouldKeepRequestedSize_whenOverlayHasNoLayoutYet",
                 TouchControlsScaleTest::shouldKeepRequestedSize_whenOverlayHasNoLayoutYet);
+        run("shouldUseLibultrashipN64TouchMappings",
+                TouchControlsScaleTest::shouldUseLibultrashipN64TouchMappings);
         run("shouldScalePixels", TouchControlsScaleTest::shouldScalePixels);
         run("shouldKeepStickInCorner_whenSizeShrinks",
                 TouchControlsScaleTest::shouldKeepStickInCorner_whenSizeShrinks);
