@@ -26,13 +26,19 @@ Spawn (`load_from_sss_`, `sc1PTrainingRemixSpawnResetAll`), not for the other fo
 
 ## Fix
 
-`sc1PTrainingRemixStartScene` puts the four entries of every port back to their defaults on entry from the stage select
+`sc1PTrainingRemixStartScene` puts the entries of every port back to their defaults on entry from the stage select
 (`sc1PTrainingRemixRestartPortEntries`, entries listed by `sc1PTrainingMenuEntriesRestartsOnEntry`). A reset keeps them. A value left
 in the settings file by an older version is cleared on the first entry, so players do not have to do anything.
 
-- `Reset Sets Percent` and the entries shared by all ports stay as they are, as in the asm.
+- `Reset Sets Percent` goes back to On too: `struct_to_tail_` (3699-3728), called at the end of `_initialize_p4`, writes 1 to it.
+- A port that got no fighter on the character select keeps its `Character`: `_initialize_pN` stores the ID only when it is not NONE.
+  Its costume, type and percent start over.
+- The entries shared by all ports stay as they are, as in the asm.
+
+The first version of the fix (#38) missed `Reset Sets Percent` and cleared `Character` on every port; a full pass over the readers of
+`Training.struct` and the menu entries in the Remix source found both.
 - `SSB64_REMIX_TRAINING` overrides of a run are kept (`remix_training_restore_default`).
-- The port menu (**Remix > Training**) edits the same entries, so these four, like Spawn, only take effect when set during a
+- The port menu (**Remix > Training**) edits the same entries, so these, like Spawn, only take effect when set during a
   Training and followed by a reset.
 
 ## Validation
@@ -46,8 +52,10 @@ In game on Linux (offscreen, software GL), before and after the change, reading 
 | Exit from the pause, character select shows Mario, start again | Fox | Mario |
 | Settings file with Marina and Ebisumaru, costume 3, port 3 as CPU, 50% on port 1 and Shield Break Infinite | all applied | character select fighters and costumes, two ports, 0%; Shield Break kept |
 | `SSB64_REMIX_TRAINING="Percent1=88;Percent2=123;Character2=9;Type3=2"` | not run | all applied (Kirby on port 2, three ports, 88% and 123%) |
+| Settings file with Reset Sets Percent off on ports 1 and 3 and Fox on port 3 | not run | On on both ports, two fighters; Fox still set on port 3 |
+| Then port 3 set to CPU in the Z menu, quick reset | not run | Fox joins on port 3 |
 
-Unit test: `testOnlyTheCharacterSelectEntriesRestartOnEntry` (`tests/remix/test_training_menu_entries.c`). Not tested on Windows, the
+Unit tests: `testAPortWithoutAFighterOnlyKeepsItsCharacter` and `testOnlyTheCharacterSelectEntriesRestartOnEntry` (`tests/remix/test_training_menu_entries.c`). Not tested on Windows, the
 reporter's platform; the code is shared by every platform.
 
 ## Limits

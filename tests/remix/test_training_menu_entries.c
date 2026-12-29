@@ -176,10 +176,20 @@ static void testOnlyTheCharacterSelectEntriesRestartOnEntry(void)
     for (slot = 0; slot < SC1PTRAININGMENU_SLOT_COUNT; slot++)
     {
         int32_t expected = ((slot == SC1PTRAININGMENU_SLOT_CHARACTER) || (slot == SC1PTRAININGMENU_SLOT_COSTUME) ||
-                            (slot == SC1PTRAININGMENU_SLOT_TYPE) || (slot == SC1PTRAININGMENU_SLOT_PERCENT)) ? 1 : 0;
+                            (slot == SC1PTRAININGMENU_SLOT_TYPE) || (slot == SC1PTRAININGMENU_SLOT_PERCENT) ||
+                            (slot == SC1PTRAININGMENU_SLOT_RESET_SETS_PERCENT)) ? 1 : 0;
 
-        CHECK_EQ(expected, sc1PTrainingMenuEntriesRestartsOnEntry(slot));
+        CHECK_EQ(expected, sc1PTrainingMenuEntriesRestartsOnEntry(slot, 1));
     }
+}
+
+static void testAPortWithoutAFighterOnlyKeepsItsCharacter(void)
+{
+    CHECK_EQ(0, sc1PTrainingMenuEntriesRestartsOnEntry(SC1PTRAININGMENU_SLOT_CHARACTER, 0));
+    CHECK_EQ(1, sc1PTrainingMenuEntriesRestartsOnEntry(SC1PTRAININGMENU_SLOT_COSTUME, 0));
+    CHECK_EQ(1, sc1PTrainingMenuEntriesRestartsOnEntry(SC1PTRAININGMENU_SLOT_TYPE, 0));
+    CHECK_EQ(1, sc1PTrainingMenuEntriesRestartsOnEntry(SC1PTRAININGMENU_SLOT_PERCENT, 0));
+    CHECK_EQ(1, sc1PTrainingMenuEntriesRestartsOnEntry(SC1PTRAININGMENU_SLOT_RESET_SETS_PERCENT, 0));
 }
 
 void remixTestTrainingMenuEntries(void)
@@ -199,4 +209,5 @@ void remixTestTrainingMenuEntries(void)
     RUN_TEST(testBoolEntriesUseTheMenuAsmTexts);
     RUN_TEST(testOnlyPercentAndMusicWaitForA);
     RUN_TEST(testOnlyTheCharacterSelectEntriesRestartOnEntry);
+    RUN_TEST(testAPortWithoutAFighterOnlyKeepsItsCharacter);
 }
