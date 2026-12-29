@@ -3,9 +3,11 @@
 #include <iostream>
 #include <random>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "mods/ModDiscovery.h"
+#include "mods/ModRegistry.h"
 
 namespace fs = std::filesystem;
 using namespace ssb64;
@@ -90,6 +92,34 @@ void testOnlyModFilesAreFound() {
     CHECK(mods::findModArchives({ scratch.path / "mods", scratch.path / "missing" }) == expected);
 }
 
+void testDataCodeModShadowsBundleByManifestName() {
+    const std::vector<mods::MountedCodeMod> mounted = {
+        { "bundle/mods/OldCopy.zip", "Demo Mod", false },
+        { "bundle/mods/Unrelated", "Other Mod", false },
+        { "bundle/mods/Unnamed", "", false },
+        { "data/mods/TestMod", "Demo Mod", true },
+        { "data/mods/AnotherCopy", "Demo Mod", true },
+        { "data/mods/Unnamed", "", true },
+    };
+
+    const auto shadowed = mods::findShadowedCodeMods(mounted);
+
+    const std::unordered_set<std::string> expected = { "bundle/mods/OldCopy.zip" };
+    CHECK(shadowed == expected);
+    CHECK(mods::findShadowedCodeMods({ mounted.front() }).empty());
+}
+
+void testReplacedCopyNeedsHotReload() {
+    using mods::ModState;
+    const int bundleCopy = 0;
+    const int dataCopy = 0;
+
+    CHECK(mods::codeModState(&dataCopy, nullptr, nullptr) == ModState::NotLoaded);
+    CHECK(mods::codeModState(&dataCopy, &dataCopy, &dataCopy) == ModState::Loaded);
+    CHECK(mods::codeModState(&dataCopy, &bundleCopy, &dataCopy) == ModState::PendingReload);
+    CHECK(mods::codeModState(&dataCopy, &bundleCopy, &bundleCopy) == ModState::NotLoaded);
+}
+
 } // namespace
 
 int main() {
@@ -98,6 +128,8 @@ int main() {
     testModAddedLaterShadowsTheBundle();
     testSameRootIsSearchedOnce();
     testOnlyModFilesAreFound();
+    testDataCodeModShadowsBundleByManifestName();
+    testReplacedCopyNeedsHotReload();
     if (s_failures != 0) {
         std::cerr << s_failures << " check(s) failed\n";
         return 1;
