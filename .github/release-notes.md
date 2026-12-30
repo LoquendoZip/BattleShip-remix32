@@ -1,5 +1,10 @@
 ## Highlights
 
+- **Remix settings come back after restarting the game.** Once "Skip Results Screen" had been saved, or a profile
+  loaded, the gameplay, music, stage and Pokemon settings were forgotten on the next launch (Player Panel, Modes and
+  Training were not affected). Settings you saved in earlier sessions may come back on now: check them once.
+- **Special Zoom (BETA) no longer crashes when it is switched on during a match.** Turning it on now takes effect in the
+  next match; turning it off lets the current zoom finish (issue #40).
 - **One-click setup in RecompLauncher.** The launcher asks for your ROM, extracts the game data, backs up your save and
   installs the updates. The save, settings and mods now live in the launcher's folder for the game (`recompdata`). If you
   already played through the launcher, copy your old `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` there: see
