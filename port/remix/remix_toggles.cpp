@@ -141,7 +141,7 @@ int Clamp(const Toggle &toggle, int value) {
 /**
  * Gives a toggle the value an older version saved for it, unless it already has one of its own.
  *
- * Releases up to v2.0.1-port.19 used `gRemix.Toggle.<index>`. The older value stays in the file for a downgrade.
+ * Builds up to the first v2.0.1-port.19 one used `gRemix.Toggle.<index>`. The older value stays in the file for a downgrade.
  *
  * @return true when the older value was taken.
  */
