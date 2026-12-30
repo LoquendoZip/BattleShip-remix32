@@ -126,6 +126,8 @@ by itself; Releases shows the date. Don't tell players there that a fix is out, 
   "Next Release" choice.
 - **Page:** `/dev?view=game&game=battleship-remix`, "Edit Its Page". Changes go live at once, with no review. Keep "How To
   Report Bugs" on the GitHub issues link, and the description true to how the launcher updates the game.
+- **After a release:** "Check for a New Release" on that page queues it; players get it after a VirusTotal scan. The hub's "Add
+  save folders" and "Setup Missing" notices are about the PC game's manifest, not the PS5 app, and there is nothing to fill in.
 - **Launcher features:** they come from the `recomplauncher.json` inside the release packages, not from the page. One that
   is only in the repository doesn't reach players here, unlike on Quiver. Behaviour, limits and tests: "RecompLauncher
   (desktop)" in `docs/remix/build_and_roms.md`. Before changing it, read the guide
