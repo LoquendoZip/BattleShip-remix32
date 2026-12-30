@@ -1184,6 +1184,8 @@ void PortMenu::AddMenuSettings() {
             "Disables stage specific hazards such as moving platforms, tornadoes, Arwings, wind, etc."
             "Does not take effect mid-battle, only between battles.")
                      .DefaultValue(false));
+#ifndef REGION_REMIX
+    // Remix has its own stage pages (mnMapsCheckLocked).
     AddWidget(path, "Bonus Stages", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::BonusStagesCVarName())
         .RaceDisable(false)
@@ -1193,6 +1195,7 @@ void PortMenu::AddMenuSettings() {
                               "screen. Turn off for the original stage roster. Takes effect "
                               "the next time the stage select screen opens.")
                      .DefaultValue(true));
+#endif
     AddWidget(path, "Debug", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Hitbox View", WIDGET_CVAR_COMBOBOX)
         .CVar(enhancements::HitboxViewCVarName())
@@ -1218,10 +1221,13 @@ void PortMenu::AddMenuSettings() {
                                            "- Items Off \n"
                                            "- Team Attack ON \n"
                                            "- Dream Land only"));
+#ifndef REGION_REMIX
+    // Remix has its own Neutral Spawns toggle (scvsbattle.c).
     AddWidget(path, "Neutral Spawns on Dreamland", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::NeutralSpawnsCVarName())
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip("Forces balanced, opposite-side starting positions for 1v1 and Team Battles."));
+#endif
 
     // --- Z-Cancel options ---
     AddWidget(path, "Z-Cancel Options", WIDGET_SEPARATOR_TEXT);
@@ -1257,10 +1263,13 @@ void PortMenu::AddMenuSettings() {
                               "original 1P mode's CPU ally could. Off by default; takes effect "
                               "from the next stage.")
                      .DefaultValue(false));
+#ifndef REGION_REMIX
+    // Remix has its own Skip Results Screen toggle (gmRemixGameEndSelectScene).
     AddWidget(path, "Skip Results Screen", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::SkipResultsScreenCVarName())
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip("Skips the victory podium and returns directly to the Character Select Screen."));
+#endif
     AddWidget(path, "Force CPU Level 9", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::CpuLevel9CVarName())
         .RaceDisable(false)
@@ -1354,8 +1363,8 @@ void PortMenu::AddMenuSettings() {
                 }
             })
             .Options(FloatSliderOptions()
-                         .Min(0.0f).Max(0.99f).DefaultValue(0.10f)
                          .IsPercentage()
+                         .Min(0.0f).Max(0.99f).DefaultValue(0.10f)
                          .Tooltip("Per-axis deadzone (0–99%). Inputs inside this fraction of "
                                   "max deflection on each axis read as 0."));
 
@@ -1370,8 +1379,8 @@ void PortMenu::AddMenuSettings() {
                 }
             })
             .Options(FloatSliderOptions()
-                         .Min(0.5f).Max(1.5f).DefaultValue(1.0f)
                          .IsPercentage()
+                         .Min(0.5f).Max(1.5f).DefaultValue(1.0f)
                          .Tooltip("Output scale (50–150%). 100% caps at the N64's natural max."));
     }
 
@@ -1435,6 +1444,8 @@ void PortMenu::AddMenuSettings() {
             .Tooltip("Silences game audio while the window is unfocused. Restores volume on refocus.")
             .DefaultValue(false));
 
+#ifndef REGION_REMIX
+    // Remix always unlocks everything (lbBackupApplyCheats).
     // --- Cheats ---
     path.sidebarName = "Cheats";
     path.column = SECTION_COLUMN_1;
@@ -1455,6 +1466,7 @@ void PortMenu::AddMenuSettings() {
     AddWidget(path, "Unlock Mushroom Kingdom", WIDGET_CVAR_CHECKBOX).CVar("gCheats.UnlockInishie").RaceDisable(false);
     AddWidget(path, "Unlock Item Switch Menu", WIDGET_CVAR_CHECKBOX).CVar("gCheats.UnlockItemSwitch").RaceDisable(false);
     AddWidget(path, "Unlock Sound Test Menu", WIDGET_CVAR_CHECKBOX).CVar("gCheats.UnlockSoundTest").RaceDisable(false);
+#endif
 
     // --- Tools ---
     path.sidebarName = "Tools";

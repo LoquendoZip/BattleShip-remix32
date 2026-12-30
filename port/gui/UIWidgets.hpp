@@ -481,6 +481,7 @@ struct FloatSliderOptions : WidgetOptions {
         return *this;
     }
 
+    /** Shows the value as a percentage, from 0 to 100. Call Min and Max after it for another range. */
     FloatSliderOptions& IsPercentage(bool isPercentage_ = true) {
         isPercentage = isPercentage_;
         format = "%.0f%%";
