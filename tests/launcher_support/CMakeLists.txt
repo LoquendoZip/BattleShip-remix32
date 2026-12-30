@@ -1,4 +1,5 @@
-# Headless unit tests of the launcher support (port/launcher_support.cpp, port/save_import.cpp): no ROM, no window.
+# Headless unit tests of the launcher support (port/launcher_support.cpp, port/save_import.cpp) and check of the
+# settings in recomplauncher.json: no ROM, no window.
 # One command: cmake --build <build> --target run_launcher_support_tests
 if (NOT CMAKE_CROSSCOMPILING AND NOT WIN32)
     add_executable(launcher_support_tests EXCLUDE_FROM_ALL
@@ -12,6 +13,7 @@ if (NOT CMAKE_CROSSCOMPILING AND NOT WIN32)
 
     add_custom_target(run_launcher_support_tests
         COMMAND launcher_support_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_manifest_settings.py ${CMAKE_SOURCE_DIR}
         DEPENDS launcher_support_tests
         COMMENT "Running the launcher support unit tests"
     )
