@@ -190,7 +190,10 @@ An error with `--prepare` opens no message box. Not run: the launcher itself, Wi
 
 `settings` in `recomplauncher.json` shows most of the port menu on the game's page in the launcher: Settings, the texture pack
 options and the Remix, Gameplay, Music and Stage pages. The less used ones are `advanced`. Left out: random music, stage and
-Pokemon lists, Player Panel, Training, Modes, texture dumps, the look of the port menu, and anything that is a button.
+Pokemon lists, Player Panel, Training, Modes, texture dumps, the look of the port menu, and anything that is a button. Also
+left out, because the Remix build ignores them although its menu shows them: the port's own Skip Results Screen, Neutral
+Spawns, Bonus Stages and the unlock cheats. Remix has its own versions of the first two, which are listed, and always unlocks
+everything.
 
 - The launcher writes a choice into `BattleShip.cfg.json` while the game is closed, creates the file when it is missing, keeps
   the keys it does not know and reads the file again after the game closes. `/` separates nested keys.
@@ -200,17 +203,18 @@ Pokemon lists, Player Panel, Training, Modes, texture dumps, the look of the por
 - Never list a key whose block has only numbers for names: the game saves such a block as a JSON list, and the launcher
   replaces a list it writes into, which drops the other values. Remix toggles are `gRemix.Option.T<index>` for this reason.
   Up to `v2.0.1-port.19` they were `gRemix.Toggle.<index>`; those values are copied on the first launch, a value that already
-  has the new name wins, and the older ones stay in the file for a downgrade.
+  has the new name wins, and the older ones stay in the file for a downgrade. Until that launch the launcher shows defaults.
 - An accepted save import replaces the whole settings file, including what was chosen in the launcher before the first launch.
   The replaced file is kept as `.before-import`.
 
-`run_launcher_support_tests` checks each key, value type and default choice of the manifest against the sources. It does not
-compare the defaults with the menu. The official schema is https://recomplauncher.com/schema/recomplauncher.json.
+`run_launcher_support_tests` checks each key, Remix toggle number and value type of the manifest against the sources, and that
+defaults, sliders and `when` agree with each other. It does not compare defaults, ranges and choice names with the menu. The
+official schema is https://recomplauncher.com/schema/recomplauncher.json.
 
-Checked on 2026-12-30 on a desktop Linux, offscreen, writing the file as the launcher's source does: all 148 settings changed,
+Checked on 2026-12-30 on a desktop Linux, offscreen, writing the file as the launcher's source does: all 137 settings changed,
 on an existing file and before the first launch, kept value and type over two launches; one setting before the first launch
 left everything else as a normal first launch; the list and object forms of `port.19` were taken over; an import after a
-launcher choice. In a VS match, fullscreen, both HUD options, both hitbox views, overscan, game speed, low resolution and
+launcher choice. In a VS match, fullscreen, both Disable HUD options, both hitbox views, overscan, game speed, low resolution and
 texture filter changed the picture. Not run: the launcher itself, Windows and macOS, and the effect of every other setting.
 
 ### Save import

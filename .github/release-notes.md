@@ -1,8 +1,9 @@
 ## Highlights
 
-- **Game settings in RecompLauncher.** The game's page in the launcher now shows video, audio, gameplay, controls, cheats,
+- **Game settings in RecompLauncher.** The game's page in the launcher now shows video, audio, gameplay, controls,
   texture pack and Smash Remix options, with the less used ones under Show Advanced Options. They are the same options as in
-  the game's own menu, so a change in one shows in the other. Close the game before changing them in the launcher.
+  the game's own menu, so a change in one shows in the other. Close the game before changing them in the launcher. After updating, start
+  the game once, so the launcher shows the Smash Remix options you had saved.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the
