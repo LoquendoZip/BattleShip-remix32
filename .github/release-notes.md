@@ -1,25 +1,5 @@
 ## Highlights
 
-- **Remix settings come back after restarting the game.** Once "Skip Results Screen" had been saved, or a profile
-  loaded, the gameplay, music, stage and Pokemon settings were forgotten on the next launch (Player Panel, Modes and
-  Training were not affected). Settings you saved in earlier sessions may come back on now: check them once.
-- **Special Zoom (BETA) no longer crashes when it is switched on during a match.** Turning it on now takes effect in the
-  next match; turning it off lets the current zoom finish (issue #40).
-- **One-click setup in RecompLauncher.** The launcher asks for your ROM, extracts the game data, backs up your save and
-  installs the updates. The save, settings and mods now live in the launcher's folder for the game (`recompdata`). If you
-  already played through a launcher, the game finds your older save and asks whether to import it; you can also do it
-  later in **Settings > General**. Mods are not imported: see "RecompLauncher" in the README.
-- **The macOS app shows its real version in Finder** instead of 0.0.0, and says that it needs macOS 15 or later. Before, an
-  older system tried to open it and failed.
-- **Portable mode on Linux.** Create a `BattleShip-Remix-data` folder next to the AppImage, or start it with
-  `--data-dir <folder>`, and the save, settings, logs, texture packs and mods stay there. Without them nothing changes. See
-  "Portable mode" in the README (issue #27).
-- **C mods load in the Linux AppImage.** Mods in the folder that **Open Mods Folder** opens were ignored.
-- **Training uses the fighter you pick.** A character, costume, type or percent set in the Training menu (Z on the pause)
-  replaced your choice in every later Training, even after closing the game. They now last until you leave Training, as in
-  Smash Remix (issue #35).
-- **Linux data folder precedence.** RecompLauncher and `SHIP_HOME` take priority even when `--data-dir` has no value.
-- **C mod priority.** The copy in the data folder wins when two C mods share a manifest name, even with different archive paths.
 - **Game settings in RecompLauncher.** The game's page in the launcher now shows video, audio, gameplay, controls,
   texture pack and Smash Remix options, with the less used ones under Show Advanced Options. They are the same options as in
   the game's own menu, so a change in one shows in the other. Close the game before changing them in the launcher. After updating, start

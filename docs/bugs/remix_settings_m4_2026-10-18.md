@@ -11,7 +11,7 @@ Covers how the port reads the Smash Remix settings (`Toggles.asm`) and how decom
 (`Toggles.head_{remix,gameplay,music,stage,pokemon}_settings`, linked by the word at +0x1C) hold 531 toggles. The non-title nodes
 sorted by address are exactly the order of `Toggles.profile_defaults_{CE,TE,NE,JP}` (531 of 531 default values equal the node
 values). A node is `type, value, min, max, a_function, string_table, copy_address, next, label, extra, title...`
-(`Menu.asm`). Values are CVars `gRemix.Option.T<index>` (`gRemix.Toggle.<index>` up to `v2.0.1-port.18`). `SSB64_REMIX_TOGGLES="Title=value;..."` and `SSB64_REMIX_PROFILE=<0..3>`
+(`Menu.asm`). Values are CVars `gRemix.Option.T<index>` (`gRemix.Toggle.<index>` up to `v2.0.1-port.19`). `SSB64_REMIX_TOGGLES="Title=value;..."` and `SSB64_REMIX_PROFILE=<0..3>`
 (0 CE, 1 TE, 2 NE, 3 JP) override a run without touching the CVars. The port menu has a **Remix** section generated from the
 registry (a sidebar per group, profile buttons).
 

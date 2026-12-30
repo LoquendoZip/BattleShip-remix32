@@ -20,7 +20,7 @@ Profile columns used below are CE/TE/NE/JP = Community, Tournament, Netplay, Jap
 | Stage Settings | 153 | 8 fixed settings, one sub-profile row, 16 built-in Random Stage toggles and 128 custom stages |
 | Pokemon Settings | 14 | Pokemon SFX and 13 Pokemon |
 
-The asm packs the values into an SRAM block and the Options screen is replaced by the Remix button of Mode Select. The port keeps each value as the CVar `gRemix.Option.T<n>` (n is the position of the entry sorted by RAM address, that is declaration order in `Toggles.asm`; the CVar default is the Community value) and edits them in the ImGui menu. There is no `Custom` profile value. Up to `v2.0.1-port.18` the name was `gRemix.Toggle.<n>`, which the settings file held as a JSON list once `Toggle.0` had a value; those values are taken over on the first launch (`remix_toggles_lost_on_restart_2026-12-30.md`, "Launcher settings" in `build_and_roms.md`).
+The asm packs the values into an SRAM block and the Options screen is replaced by the Remix button of Mode Select. The port keeps each value as the CVar `gRemix.Option.T<n>` (n is the position of the entry sorted by RAM address, that is declaration order in `Toggles.asm`; the CVar default is the Community value) and edits them in the ImGui menu. There is no `Custom` profile value. Up to `v2.0.1-port.19` the name was `gRemix.Toggle.<n>`, which the settings file held as a JSON list once `Toggle.0` had a value; those values are taken over on the first launch (`remix_toggles_lost_on_restart_2026-12-30.md`, "Launcher settings" in `build_and_roms.md`).
 
 ### 1.2 Setting a value
 

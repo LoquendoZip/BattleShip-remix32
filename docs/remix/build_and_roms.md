@@ -201,7 +201,7 @@ them, since Remix has its own versions of the first two, its own stage pages, an
 - `defaults` repeats the default of the menu, because the file has no key until the player changes it. Change both together.
 - Never list a key whose block has only numbers for names: the game saves such a block as a JSON list, and the launcher
   replaces a list it writes into, which drops the other values. Remix toggles are `gRemix.Option.T<index>` for this reason.
-  Up to `v2.0.1-port.18` they were `gRemix.Toggle.<index>`; those values are copied on the first launch, a value that already
+  Up to `v2.0.1-port.19` they were `gRemix.Toggle.<index>`; those values are copied on the first launch, a value that already
   has the new name wins, and the older ones stay in the file for a downgrade. Until that launch the launcher shows defaults.
 - An accepted save import replaces the whole settings file, including what was chosen in the launcher before the first launch.
   The replaced file is kept as `.before-import`.
@@ -212,7 +212,7 @@ official schema is https://recomplauncher.com/schema/recomplauncher.json.
 
 Checked on 2026-12-30 on a desktop Linux, offscreen, writing the file as the launcher's source does: all 137 settings changed,
 on an existing file and before the first launch, kept value and type over two launches; one setting before the first launch
-left everything else as a normal first launch; the older list and object forms were taken over; an import after a
+left everything else as a normal first launch; the list and object forms of `port.19` were taken over; an import after a
 launcher choice. In a VS match, fullscreen, both Disable HUD options, both hitbox views, overscan, game speed, low resolution and
 texture filter changed the picture. Not run: the launcher itself, Windows and macOS, and the effect of every other setting.
 
