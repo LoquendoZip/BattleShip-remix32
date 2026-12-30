@@ -213,6 +213,8 @@ either is replaced. The older files are never written. A failure shows an error,
 not retried by itself. The answer is kept in `save-import.txt` in the launcher's folder. Tests answer the question with
 `SSB64_SAVE_IMPORT_ANSWER=import` or `decline`. On Linux the box opens without the AppImage's `LD_LIBRARY_PATH`: SDL runs the
 system's zenity, which may not start with the bundled libraries, and SDL then reports a closed box instead of an error.
+Escape, and closing the box on Windows, count as "Not now" where SDL reports the Escape button. A box that could not be shown
+only leaves a line in `logs/ssb64.log`.
 
 Checked on 2026-12-30 on a desktop Linux, with a save and settings that differ from the defaults and a data folder with a
 space and an accent in its path. Offscreen: every row of the table, a failed import, and the control without the
