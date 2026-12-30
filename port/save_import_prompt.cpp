@@ -28,6 +28,36 @@ enum class Answer { Import, Decline, NotAsked };
 SaveImportFolders sFolders;
 
 /**
+ * Hides the AppImage's libraries from the programs started while it lives. SDL shows its message boxes with the
+ * system's zenity on Linux, and zenity does not start with the older libraries of LD_LIBRARY_PATH (AppRun sets it).
+ */
+class SystemLibraryScope {
+  public:
+    SystemLibraryScope() {
+#ifdef __linux__
+        const char* value = std::getenv(kVariable);
+        if (value != nullptr) {
+            mBundled = value;
+            unsetenv(kVariable);
+        }
+#endif
+    }
+    ~SystemLibraryScope() {
+#ifdef __linux__
+        if (mBundled) {
+            setenv(kVariable, mBundled->c_str(), 1);
+        }
+#endif
+    }
+    SystemLibraryScope(const SystemLibraryScope&) = delete;
+    SystemLibraryScope& operator=(const SystemLibraryScope&) = delete;
+
+  private:
+    static constexpr const char* kVariable = "LD_LIBRARY_PATH";
+    std::optional<std::string> mBundled;
+};
+
+/**
  * Finds the folder the releases before the launcher support used, without creating it as SDL_GetPrefPath does.
  * @param previousShipHome SHIP_HOME set by the player, or empty.
  * @return The folder, or an empty path when it cannot be told.
@@ -87,7 +117,7 @@ std::optional<Answer> readTestAnswer() {
 /**
  * Shows the question and waits for the player.
  * @param offer Question to ask.
- * @return The answer, or NotAsked when no message box could be shown. Closing the box declines.
+ * @return The answer, or NotAsked when the box could not be shown or was closed without a choice.
  */
 Answer askPlayer(SaveImportOffer offer) {
     if (const std::optional<Answer> answer = readTestAnswer()) {
@@ -106,12 +136,17 @@ Answer askPlayer(SaveImportOffer offer) {
     box.message = text.c_str();
     box.numbuttons = SDL_arraysize(buttons);
     box.buttons = buttons;
-    int pressed = 0;
+    constexpr int kNoButton = -1; /* also what SDL gives, without an error, when zenity fails to start */
+    int pressed = kNoButton;
+    const SystemLibraryScope systemLibraries;
     if (SDL_ShowMessageBox(&box, &pressed) != 0) {
         port_log("SSB64: save import: no message box (%s)\n", SDL_GetError());
         return Answer::NotAsked;
     }
     port_log("SSB64: save import: message box button %d\n", pressed);
+    if (pressed == kNoButton) {
+        return Answer::NotAsked;
+    }
     return pressed == kImportButton ? Answer::Import : Answer::Decline;
 }
 
@@ -139,6 +174,7 @@ void importAndReport() {
         const std::string text = std::string("The old save could not be imported. It is still in its folder.\n\n") +
                                  e.what() + "\n\nTo try again, use the game's menu: Settings > General.";
         if (!readTestAnswer()) {
+            const SystemLibraryScope systemLibraries;
             SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, SSB64_APP_NAME, text.c_str(), nullptr);
         }
     }

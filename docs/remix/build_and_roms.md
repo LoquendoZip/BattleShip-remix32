@@ -204,13 +204,15 @@ up to `v2.0.1-port.18` had no manifest. Its guide forbids copying old files on t
 | Older save, no save in the launcher's folder, never answered | Asks |
 | The launcher's folder already has a save (played there, or restored from a backup) | Nothing until the menu requests it |
 | Settings > General > Import Older Save | The next launch asks, since the running game writes both files |
-| "Not now", or the box is closed | Not asked again; the menu still offers it |
+| "Not now" | Not asked again; the menu still offers it |
+| The box is closed without a choice, or cannot be shown | The answer stays open: a menu request asks again at the next launch, and the first-launch question ends once the game creates a save |
 
 An import copies the save and, when it exists, `BattleShip.cfg.json`; `mods/` can be very large and is left to the player.
 Both are staged as `.importing` files and the ones they replace are kept as `.before-import` (then `-2`, `-3`) before
 either is replaced. The older files are never written. A failure shows an error, keeps the current save and settings and is
 not retried by itself. The answer is kept in `save-import.txt` in the launcher's folder. Tests answer the question with
-`SSB64_SAVE_IMPORT_ANSWER=import` or `decline`.
+`SSB64_SAVE_IMPORT_ANSWER=import` or `decline`. On Linux the box opens without the AppImage's `LD_LIBRARY_PATH`: SDL runs the
+system's zenity, which may not start with the bundled libraries, and SDL then reports a closed box instead of an error.
 
 Checked on 2026-12-30 on a desktop Linux, with a save and settings that differ from the defaults and a data folder with a
 space and an accent in its path. Offscreen: every row of the table, a failed import, and the control without the
