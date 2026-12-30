@@ -13,6 +13,9 @@ extern "C" {
 /** Copies the chosen size for the Android UI thread. Call on the game thread, once per frame. */
 void port_touch_overlay_sync_scale(void);
 
+/** Closes the port menu and opens the touch layout editor of TouchOverlay.java. Call on the game thread, from the menu. */
+void port_touch_overlay_request_layout_edit(void);
+
 #ifdef __cplusplus
 }
 #endif

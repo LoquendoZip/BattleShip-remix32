@@ -111,6 +111,37 @@ Port-only extension; neither the original game nor Smash Remix has touch control
   The game picture itself is black on that emulator, with and without the option. The new stick position was not tested
   on a phone.
 
+### Touch layout editor (PR #39)
+
+Port-only extension, like the size option: there is no source behavior to match. The default layout, its sizes and the
+stick in the corner are the ones used before the editor.
+
+- **Activation:** port menu, Settings > Input Mappings > Edit Touch Layout. Android only. It closes the menu and opens edit
+  mode over the game, which keeps running but gets no input from the controls.
+- **Edit mode:** drag any button, the menu button or the ring of the stick. The bar has **Move bar** (to the top and
+  back, to reach the controls under it), **Extra buttons** (ON/OFF), **Reset** (default places of the layout on screen), **Cancel** and **OK**. Only OK saves. The Back key, and a
+  physical controller that hides the controls, work as Cancel.
+- **Extra buttons:** off by default. They add L, a D-pad and a C-pad, with libultraship's default mapping: left shoulder,
+  D-pad buttons and right stick. The pads accept diagonals (`PadDirection`).
+- **Two layouts:** the one with the extra buttons and the one without keep separate places, so turning the buttons off
+  brings the previous layout back.
+- **Saved places:** `TouchLayoutStore` keeps them in the app's `touch_layout` preferences, as fractions of the free room, so
+  a control stays on screen when the overlay or Touch Controls Size changes. The stick stays in the left half, the area
+  that captures it.
+- **Default places:** `TouchControlSpec`. At the default places no two controls overlap in either layout on an
+  overlay of 602x314 dp or more, for the sizes that `TouchControlsScale.effectivePercent` allows. On a smaller window the
+  extra buttons can overlap. Moved controls may overlap: the limit does not know about them.
+- **Held controls:** opening the editor, or hiding the overlay, releases every control first, so none stays pressed.
+- **Threads:** the menu button sets a flag on the game thread (`port_touch_overlay_request_layout_edit`), and the overlay's
+  poll takes it once the menu is closed.
+- **Gamepads:** the overlay counts the paired controllers when an input device changes, not on every poll.
+- **Tests:** `tests/android/TouchLayoutTest.java` (plain Java, no device). On an Android 14 emulator, with
+  the arm64 build: the default layout, turning the extra buttons on and off, moving A and the stick, OK, Cancel, Back,
+  Reset and a restart; the D-pad and C-pad in the menus; L (taunt), Z (shield), R (grab) and C-up (jump) in a match; a
+  stick and an A button held while the menu opened; 50%, 100% and the largest size, and a 16:9 screen. With a 200% system font, on the
+  arm64 build and on the ARM32 one (Android 11): the whole bar, Move bar, the stick at the left edge, and a finger held on
+  the menu button while OK was tapped. Not tested on a phone.
+
 ### ROM extraction architecture
 
 We **never ship Nintendo content**. `BattleShip.o2r` is generated
@@ -185,7 +216,6 @@ adb shell am start -n com.jrickey.battleship.debug/com.jrickey.battleship.BootAc
 - App icon + adaptive launcher icon
 - Auto-hide touch overlay when paired Bluetooth/USB controller detected
 - Per-button press visual feedback (state-list drawables)
-- Layout configurability via res/values/dimens.xml
 - Release signing config + AAB build for Play Store
 - In-game SAF picker for re-extraction (currently you have to wipe
   BattleShip.o2r manually to re-trigger)

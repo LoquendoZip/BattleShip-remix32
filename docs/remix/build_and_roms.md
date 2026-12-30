@@ -19,7 +19,7 @@ Build trees keep the intermediate files; every finished deliverable goes to `dis
 | Windows | `build-bundle-win-<version>-<flavor>\` (`scripts/package-windows.ps1`) | `BattleShip-Remix\` (staged folder), `BattleShip-Remix-windows-x64.zip` |
 | Switch | `build-switch/` (`scripts/switch/build.sh`, `scripts/switch/pack.sh`) | `SD/switch/BattleShip-Remix/` (SD card layout), `battleship-switch-sdk.tar.zst` (`pack.sh --sdk`); in CI also `BattleShip-Remix-switch.zip` |
 | Switch 2 (experimental) | `build-switch2/` (`scripts/switch/build-switch2.sh`) | none locally (the `.nro` stays in the build tree); the manual `build-switch2.yml` workflow keeps `BattleShip-Remix-switch2.zip` as a workflow artifact, never as a release asset |
-| Android | `android/app/build/` (Gradle) | `BattleShip-Remix-android.apk` (copied by the release CI; a local Gradle build leaves the APK under `android/app/build/outputs/apk/`) |
+| Android | `android/app/build/` (Gradle) | `BattleShip-Remix-android.apk` and `BattleShip-Remix-android-armeabi-v7a.apk` (copied by the release CI; a local Gradle build leaves the APK under `android/app/build/outputs/apk/`) |
 | PS5 | `build-ps5/` (`scripts/ps5/build.sh`; the boilerplate stage stays in `build-ps5/ps5-app/`) | `PPSA99264/` (title folder), `BattleShip-Remix-ps5-PPSA99264.zip` (its top folder is `PPSA99264/`) |
 
 ## Required ROMs
@@ -118,7 +118,7 @@ These packages **embed `BattleShip-Remix.o2r`**, which is derived from the ROM. 
 not carry the `.o2r`: it is extracted from the user's ROM on first run, as `scripts/package-macos.sh`, `scripts/package-linux.sh` and
 `scripts/package-windows.ps1` do for every version. The fork's releases come from `.github/workflows/release-remix.yml`: a `v*` tag builds the
 macOS `.dmg` (ad-hoc signed, not notarized) and `BattleShip-Remix-macos.zip` (the `.app` zipped with `ditto`, which the macOS updater downloads), the Linux AppImage, the Windows zip, the Switch SD-card zip (without `.o2r`; the Switch updater downloads this zip),
-the Android arm64 APK and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
+the Android APKs (arm64 and armeabi-v7a) and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
 body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (`AGENTS.md`, "Releases"). The Remix build's updater reads
 `lucasliet/BattleShip-remix` releases (`port/enhancements/Updater.cpp`). The inherited upstream workflows (`release.yml`, `build*.yml`) are disabled in the fork.
 
@@ -336,7 +336,7 @@ Every platform except Windows updates itself from `releases/latest` of `lucaslie
 - **Windows (notify only):** antivirus engines flagged `v2.0.1-port.10` while its `update_game.bat` waited for the game, unpacked the zip over the running exe, restarted it and deleted itself. Windows now only announces the release: the check reads the GitHub API with WinHTTP inside the game process (`WindowsHttp.cpp`, no `curl.exe` child), and the popup and the About button open the release page (`CanInstallUpdateInGame()` is false, `StartGameUpdate` calls `OpenReleasePage`). The player extracts the zip into the game folder. The asset is named `BattleShip-Remix-windows-x64.zip` from the release after port.10 on, so port.10, which looks for `BattleShip-Remix-windows.zip`, finds no Windows asset and never runs its script again. The in-game install stays off: its ANSI Win32 calls read UTF-8 paths only while the exe carried the UTF-8 manifest, which `v2.0.1-port.11` dropped (`docs/bugs/windows_smart_app_control_unsigned_2026-11-10.md`: Smart App Control blocks new unsigned builds, and the manifest was the first suspect).
 - **Desktop, Switch and PS5:** the About menu (Updates section). Desktop and the Switch also check at start-up and show a popup that offers the update and restarts the game after installing it (`port/gui/UpdatePopup.cpp`). The PS5 updater installs the release zip over the title folder (`UpdaterPS5.cpp`, `UpdateZipInstall.cpp`).
 - **macOS:** the updater downloads `BattleShip-Remix-macos.zip` into the folder holding the `.app` (as a hidden file) and unpacks it as `BattleShip-Remix.app.new` next to the installed app. On restart it renames the running app to `BattleShip-Remix.app.old`, the new one to `BattleShip-Remix.app` and relaunches it; the `.old` folder is deleted at the next launch. The app must be an installed `.app` in a writable folder (for example Applications): a dev binary outside a bundle, or an app run from the mounted DMG, reports an error and the user installs from the release page. Files the app downloads carry no quarantine attribute, so an update applied this way does not need the right-click Open step that the DMG needs. The zip is made by `scripts/package-macos.sh` (`ditto`, which keeps symlinks and modes).
-- **Android:** a Java flow at app boot, not the C++ updater: `AppUpdater` reads the latest release, `UpdatePrompt` offers it in a dialog (the check waits at most 4 s and any failure or refusal goes on to the game), and the APK (`BattleShip-Remix-android.apk`) is downloaded straight into a `PackageInstaller` session; Android then asks the player to confirm the install (`InstallStatusReceiver`). Only release-tagged builds take part (`versionName` `v...`, set by the release CI); dev and debug builds never update themselves.
+- **Android:** a Java flow at app boot, not the C++ updater: `AppUpdater` reads the latest release, `UpdatePrompt` offers it in a dialog (the check waits at most 4 s and any failure or refusal goes on to the game), and the APK of the ABI that is running (`BattleShip-Remix-android.apk` or `BattleShip-Remix-android-armeabi-v7a.apk`) is downloaded straight into a `PackageInstaller` session; Android then asks the player to confirm the install (`InstallStatusReceiver`). Only release-tagged builds take part (`versionName` `v...`, set by the release CI); dev and debug builds never update themselves.
 
 On the Switch, "Download Update" downloads the release asset `BattleShip-Remix-switch.zip` (no longer the bare `.nro`) and unpacks it into `update-pending/` next to the running `.nro`. Once staging is complete it writes a `.complete` marker in `update-pending/`, and only then swaps the `.nro` right away (the old one
 stays as `.old` until the swap succeeds). "Restart Game" relaunches it through `envSetNextLoad`. At the next boot, before libultraship opens any file, the pending files
@@ -438,8 +438,9 @@ Debug builds add `.debug` to the package id. The app asks for the ROM on the fir
 `AssetExtractor.haveExtractedRom` asks for the ROM again when the recipe changes. Per-version resources (launcher icon)
 live in `android/app/src/<version>/res`.
 
-ABIs: arm64-v8a is tested on a Samsung S25. armeabi-v7a compiles but is not tested (no 32-bit device; the Remix C was
-written for LP64), so releases ship arm64 only. There is no x86/x86_64 build (the coroutine backend has no x86 swap).
+ABIs: arm64-v8a is tested on a Samsung S25. armeabi-v7a is tested only on an Android 11
+emulator that translates 32-bit ARM (`docs/android_armeabi_v7a_2026-06-20.md`), not on a phone. Releases ship one APK for
+each. There is no x86/x86_64 build (the coroutine backend has no x86 swap).
 Release signing reads `SSB64_RELEASE_KEYSTORE*` from the environment (repository secrets in CI); without them the APK is
 debug-signed.
 

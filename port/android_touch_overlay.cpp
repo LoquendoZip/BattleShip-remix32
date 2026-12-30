@@ -163,6 +163,20 @@ Java_com_jrickey_battleship_TouchOverlay_getControlsScalePercent(
     return sControlsScalePercent.load();
 }
 
+// Set by the port menu on the game thread and taken by TouchOverlay's poll once the menu is closed.
+static std::atomic<bool> sLayoutEditRequested{false};
+
+extern "C" void port_touch_overlay_request_layout_edit(void) {
+    sLayoutEditRequested.store(true);
+    sMenuTogglePending.store(true);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_jrickey_battleship_TouchOverlay_takeLayoutEditRequest(
+    JNIEnv * /*env*/, jclass /*clazz*/) {
+    return sLayoutEditRequested.exchange(false) ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" bool port_drain_pending_menu_toggle(void) {
     return sMenuTogglePending.exchange(false);
 }

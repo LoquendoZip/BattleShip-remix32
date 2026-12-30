@@ -1308,6 +1308,11 @@ void PortMenu::AddMenuSettings() {
                      .Format("%d%%")
                      .Tooltip("Size of the on-screen stick and buttons. Close the menu to see it. Large sizes stop "
                               "growing where the buttons would overlap."));
+    AddWidget(path, "Edit Touch Layout", WIDGET_BUTTON)
+        .RaceDisable(false)
+        .Callback([](WidgetInfo&) { port_touch_overlay_request_layout_edit(); })
+        .Options(ButtonOptions().Tooltip("Closes the menu and lets you drag the on-screen controls. Extra buttons adds L, "
+                                         "a D-pad and a C-pad. Nothing changes until you tap OK."));
 #endif
 
     AddWidget(path, "Controller", WIDGET_SEPARATOR_TEXT);

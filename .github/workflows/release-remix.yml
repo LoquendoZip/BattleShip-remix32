@@ -200,9 +200,19 @@ jobs:
           if-no-files-found: error
 
   build-android:
-    # arm64-v8a only: the Remix C is not verified on ILP32 (armeabi-v7a) yet.
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # AppUpdater.java downloads the APK of its own ABI by these file names.
+        include:
+          - abi: arm64-v8a
+            apk: BattleShip-Remix-android.apk
+            artifact: remix-android
+          - abi: armeabi-v7a
+            apk: BattleShip-Remix-android-armeabi-v7a.apk
+            artifact: remix-android-armeabi-v7a
     steps:
       - uses: actions/checkout@v4
         with:
@@ -242,7 +252,7 @@ jobs:
       - name: Build APK
         working-directory: android
         run: |
-          ./gradlew --no-daemon assembleRelease -Pssb64.version=remix -Pssb64.abis=arm64-v8a \
+          ./gradlew --no-daemon assembleRelease -Pssb64.version=remix -Pssb64.abis=${{ matrix.abi }} \
             -Pssb64.versionName="${BATTLESHIP_VERSION:-$GITHUB_REF_NAME}" -Pssb64.versionCode="$(git rev-list --count HEAD)"
       - name: Stage APK
         run: |
@@ -253,11 +263,11 @@ jobs:
             echo "::error::no APK produced under android/app/build/outputs/apk/release/"
             exit 1
           fi
-          cp "${apk[0]}" dist/android/BattleShip-Remix-android.apk
+          cp "${apk[0]}" dist/android/${{ matrix.apk }}
       - uses: actions/upload-artifact@v4
         with:
-          name: remix-android
-          path: dist/android/BattleShip-Remix-android.apk
+          name: ${{ matrix.artifact }}
+          path: dist/android/${{ matrix.apk }}
           if-no-files-found: error
 
   build-ps5:
@@ -319,6 +329,7 @@ jobs:
             artifacts/BattleShip-Remix-windows-x64.zip
             artifacts/BattleShip-Remix-switch.zip
             artifacts/BattleShip-Remix-android.apk
+            artifacts/BattleShip-Remix-android-armeabi-v7a.apk
             artifacts/BattleShip-Remix-ps5-PPSA99264.zip
             artifacts/SHA256SUMS.txt
           body_path: .github/release-notes.md

@@ -8,13 +8,14 @@ final class TouchControlsScale {
     static final int MIN_PERCENT = 50;
     static final int MAX_PERCENT = 150;
 
-    /** Sizes in dp at 100% that the overlap limit depends on; TouchOverlay places the buttons with them. */
+    /** Sizes in dp at 100% that the overlap limit depends on; TouchControlSpec places the buttons with them. */
     static final int B_DIAMETER_DP = 110;
     static final int B_MARGIN_END_DP = 150;
     static final int B_MARGIN_BOTTOM_DP = 90;
     static final int START_DIAMETER_DP = 70;
     static final int SHOULDER_DIAMETER_DP = 90;
     static final int SHOULDER_MARGIN_TOP_DP = 24;
+    static final int PAD_DIAMETER_DP = 96;
     /** Distance in dp, at 100%, from the stick centre to the left and to the bottom edge. */
     static final int STICK_CENTER_MARGIN_DP = 130;
 

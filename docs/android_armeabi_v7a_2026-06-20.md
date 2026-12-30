@@ -118,6 +118,9 @@ so the NDK can't be fetched there). `arm64-v8a` keeps the historical
 `-Pssb64.abis=<abi>`, so the release path itself is the authoritative
 real-toolchain check for the per-ABI dependency build.
 
+`release-remix.yml` does the same for the Remix: `BattleShip-Remix-android.apk` is arm64-v8a and
+`BattleShip-Remix-android-armeabi-v7a.apk` is the 32-bit one. The updater downloads the APK of the ABI that is running.
+
 ### Emulator
 
 `scripts/android-emulator.sh` defaults to the existing `arm64-v8a` API 34 AVD.
@@ -209,5 +212,23 @@ byte-for-byte unaffected.
 - armeabi-v7a-only devices are old and weak (often ≤2 GB RAM, GLES2-era GPUs).
   SSB64 is light, but libultraship + Fast3D + the resource cache may strain a
   bargain TV stick — temper performance expectations.
+  For that reason `port/port.cpp` starts 32-bit Android at an internal resolution of 0.75 when the player has no saved
+  value. The gain was not measured.
 - If the target device's `ro.product.cpu.abilist` includes `arm64-v8a`, prefer
   the existing 64-bit port; it needs none of this.
+
+## Remix on ARM32 (2026-12-30)
+
+Run with the `armeabi-v7a` release APK on an Android 11 x86_64 emulator image, which translates 32-bit ARM code. The process
+ran as `app_process32`.
+
+- **Extraction:** the `.o2r` made by the 32-bit Torch has the same 5484 files, with the same checksums, as the desktop one.
+- **Fighters:** every Remix fighter id (0x1D to 0x60) in four-player matches with level 9 CPUs and items, about 25 s each.
+- **Stages:** Mario and Kirby CPUs on the 132 Remix stages that are not bonus stages, about 8 s each.
+- **Modes:** VS and 1P character select into a match, results, Training, Multi-Man, Remix 1P, All-Star, Bonus 3, one Break the
+  Targets and two Break the Platforms stages. Home-Run Contest was only opened up to its character select.
+- **Updater:** it looks for `BattleShip-Remix-android-armeabi-v7a.apk`.
+- **Result:** no crash that the 64-bit desktop build does not have. Some bonus stages forced into a VS match crash,
+  and the desktop build crashes there too.
+
+Not tested: a 32-bit phone, performance, long sessions, and installing an update.
