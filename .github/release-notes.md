@@ -3,7 +3,8 @@
 - **Movable touch controls on Android.** **Settings > Input Mappings > Edit Touch Layout** lets you drag the on-screen
   buttons and the stick. Turn on **Extra buttons** there to add L, a D-pad and a C-pad. Nothing changes until you tap OK, and
   turning the extra buttons off brings your previous layout back. Thanks to LoquendoZip, who started it (PR #39).
-- **32-bit Android phones.** A second APK, `BattleShip-Remix-android-armeabi-v7a.apk`, runs on phones that cannot install the arm64 one.
+- **32-bit Android phones.** A second APK, `BattleShip-Remix-android-armeabi-v7a.apk`, is for phones that cannot install the arm64 one.
+  It was tested only on an emulator so far, so please report how it runs on your phone.
   It starts at a lower internal resolution, which you can raise in **Settings > Graphics**.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
