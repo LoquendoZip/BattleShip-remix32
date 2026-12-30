@@ -118,6 +118,9 @@ so the NDK can't be fetched there). `arm64-v8a` keeps the historical
 `-Pssb64.abis=<abi>`, so the release path itself is the authoritative
 real-toolchain check for the per-ABI dependency build.
 
+`.github/workflows/android-abi.yml` builds only the Remix APK for `armeabi-v7a`. It runs by hand and keeps the APK as an
+artifact for 14 days.
+
 ### Emulator
 
 `scripts/android-emulator.sh` defaults to the existing `arm64-v8a` API 34 AVD.
@@ -209,5 +212,7 @@ byte-for-byte unaffected.
 - armeabi-v7a-only devices are old and weak (often ≤2 GB RAM, GLES2-era GPUs).
   SSB64 is light, but libultraship + Fast3D + the resource cache may strain a
   bargain TV stick — temper performance expectations.
+  For that reason `port/port.cpp` starts 32-bit Android at an internal resolution of 0.75 when the player has no saved
+  value. The gain was not measured.
 - If the target device's `ro.product.cpu.abilist` includes `arm64-v8a`, prefer
   the existing 64-bit port; it needs none of this.
