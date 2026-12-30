@@ -30,6 +30,16 @@ AddressSanitizer and the compiler's array bounds checks: nothing was reported in
 the original code outside a color table when a fighter (`ftmanager.c`, shade 0) or its damage emblem (`ifcommon.c`) is
 created, before any pause. A run with every large allocation between 2 GB and 4 GB was pixel-identical to a normal run.
 
+**Saved settings, on Linux (2026-12-30).** VS with Mario and Fox was paused twice per run under 56 configurations, with
+software OpenGL: the 531 Remix toggles at their highest value in groups of 20, all at their lowest value, 12 random mixes
+of 120 toggles, and the port options (frame interpolation, widescreen, hitbox view, HUD off, music options, volumes at 0,
+low resolution mode, 2x resolution, MSAA 4x). Screenshots show the pause in every configuration; three needed START held
+because of Hold to Pause. No crash. 4x resolution with MSAA 4x ran out of time after its first pause, only slow. The
+binary was older than the last Training fixes, which do not touch the pause.
+
+**Audio purge read.** `portAudioPurgeFGMs` (`n_env.c`), which only the port runs and mainly on pause, does not race with the
+audio thread: both are fibers of one system thread, and a voice already freed is skipped.
+
 **Not covered.** Real Windows, a real GPU driver, a physical controller (the pause stops the rumble motor of the four
 ports, as the title screen and the end of a match also do), a real sound device, texture packs and mods.
 
