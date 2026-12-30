@@ -7,8 +7,8 @@
   next match; turning it off lets the current zoom finish (issue #40).
 - **One-click setup in RecompLauncher.** The launcher asks for your ROM, extracts the game data, backs up your save and
   installs the updates. The save, settings and mods now live in the launcher's folder for the game (`recompdata`). If you
-  already played through the launcher, copy your old `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` there: see
-  "RecompLauncher" in the README.
+  already played through a launcher, the game finds your older save and asks whether to import it; you can also do it
+  later in **Settings > General**. Mods are not imported: see "RecompLauncher" in the README.
 - **The macOS app shows its real version in Finder** instead of 0.0.0, and says that it needs macOS 15 or later. Before, an
   older system tried to open it and failed.
 - **Portable mode on Linux.** Create a `BattleShip-Remix-data` folder next to the AppImage, or start it with

@@ -586,6 +586,10 @@ endif()
 if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
     list(FILTER SSB64_SRC_PORT EXCLUDE REGEX "port/portable_mode\\.cpp$")
 endif()
+# The save import only exists where a launcher can start the game (PORT_LAUNCHER_SUPPORT in port.cpp).
+if (BATTLESHIP_UWP OR CMAKE_SYSTEM_NAME MATCHES "^(Android|NintendoSwitch|PS5)$")
+    list(FILTER SSB64_SRC_PORT EXCLUDE REGEX "port/save_import(_prompt)?\\.cpp$")
+endif()
 if (CMAKE_SYSTEM_NAME STREQUAL "Android")
     # libtorch_runner.so wraps android_torch_bridge.cpp separately; keep
     # it out of libmain.so so the static libtorch + its FetchContent'd

@@ -135,10 +135,13 @@ Everything below comes from BattleShip and is toggleable in-game from the ESC me
 game data and starts the game. The save, settings, logs and `mods/` then stay in the launcher's folder for the game
 (`recompdata`), and the launcher installs the updates instead of the game.
 
-A copy played in the launcher before this support kept its files elsewhere, and they are not moved for you. To bring them,
-close the game and copy `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` into `recompdata`. They are in the game's
-folder on Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/`
-on macOS.
+A copy played in a launcher before this support kept its files elsewhere. The first time the launcher's folder has no save
+and the game finds an older one, it asks whether to import that save and its settings. **Settings > General > Import Older
+Save** in the game's menu does it later. The older files are never changed, and the ones an import replaces are kept as
+`.before-import` files.
+
+Mods are not imported: close the game and copy `mods/` into `recompdata`. The older files are in the game's folder on
+Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/` on macOS.
 
 Other launchers and scripts can use `--game=<path of the ROM>`, and `--prepare` to extract the game data without a window.
 

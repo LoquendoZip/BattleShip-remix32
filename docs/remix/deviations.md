@@ -503,7 +503,8 @@ Per item:
 The original has no counterpart: Remix writes its blocks to the cartridge's SRAM (`SRAM.asm` `save_`, `load_`) and has no
 data folder, settings file or runtime mods. The port keeps the SRAM image in `ssb64_save.bin`. A launcher that sets
 `RECOMPLAUNCHER_DATA` only changes the folder that file and the other host files live in, never their content or when the game
-writes them. Contract: "RecompLauncher" in [build_and_roms](build_and_roms.md).
+writes them. A player who accepts the save import starts from an older `ssb64_save.bin`, copied whole before the game reads
+it. Contract: "RecompLauncher" and "Save import" in [build_and_roms](build_and_roms.md).
 
 ### 5.12 Data folder and C mods (port-only)
 

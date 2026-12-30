@@ -41,6 +41,7 @@
 #if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
 #define PORT_LAUNCHER_SUPPORT 1
 #include "launcher_support.h"
+#include "save_import_prompt.h"
 #endif
 #if defined(__linux__) && defined(PORT_LAUNCHER_SUPPORT)
 #define PORT_PORTABLE_MODE 1
@@ -1543,6 +1544,8 @@ int main(int argc, char* argv[]) {
 #endif
 #ifdef PORT_LAUNCHER_SUPPORT
 	std::optional<std::filesystem::path> launcherLogs;
+	const char* const inheritedShipHome = std::getenv("SHIP_HOME");
+	const std::string previousShipHome = inheritedShipHome != nullptr ? inheritedShipHome : "";
 #ifdef PORT_PORTABLE_MODE
 	std::optional<std::filesystem::path> portableHome;
 	bool isDataDirRequested = false;
@@ -1637,6 +1640,7 @@ int main(int argc, char* argv[]) {
 	if (launcherOptions.prepare) {
 		return PortPrepareAssets(launcherOptions.romPath);
 	}
+	ssb64::offerSaveImport(previousShipHome);
 #endif
 #if defined(_WIN32) && !defined(BATTLESHIP_UWP)
 	if (!utf8_narrow_strings) {

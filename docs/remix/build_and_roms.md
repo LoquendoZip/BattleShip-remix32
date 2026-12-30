@@ -187,6 +187,37 @@ stayed empty), with the portable folder, and with none of them. Each run kept it
 and drew the same frame. A development build with the same mod in both `mods/` folders mounted only the launcher's copy.
 An error with `--prepare` opens no message box. Not run: the launcher itself, Windows and macOS.
 
+### Save import
+
+A port-only extension for players whose save predates this support, in `port/save_import.{h,cpp}` (rules and file work) and
+`port/save_import_prompt.{h,cpp}` (questions). The launcher only carries saves between places a manifest named, and releases
+up to `v2.0.1-port.18` had no manifest. Its guide forbids copying old files on the first start, so the game always asks.
+
+`main` calls it after the log opens and before any data file does, and only when `RECOMPLAUNCHER_DATA` is set. It looks for
+`ssb64_save.bin` next to the `.exe` on Windows, in `$XDG_DATA_HOME` or `~/.local/share` on Linux and in
+`~/Library/Application Support` on macOS (a `SHIP_HOME` set by the player comes first on Linux and macOS):
+
+| Situation | Result |
+|---|---|
+| No launcher, `--prepare`, `SSB64_SAVE_PATH`, or a platform without launcher support | Nothing |
+| No older save, or one that is empty or all zeros | Nothing |
+| Older save, no save in the launcher's folder, never answered | Asks |
+| The launcher's folder already has a save (played there, or restored from a backup) | Nothing until the menu requests it |
+| Settings > General > Import Older Save | The next launch asks, since the running game writes both files |
+| "Not now", or the box is closed | Not asked again; the menu still offers it |
+
+An import copies the save and, when it exists, `BattleShip.cfg.json`; `mods/` can be very large and is left to the player.
+Both are staged as `.importing` files and the ones they replace are kept as `.before-import` (then `-2`, `-3`) before
+either is replaced. The older files are never written. A failure shows an error, keeps the current save and settings and is
+not retried by itself. The answer is kept in `save-import.txt` in the launcher's folder. Tests answer the question with
+`SSB64_SAVE_IMPORT_ANSWER=import` or `decline`.
+
+Checked on 2026-12-30 on a desktop Linux, with a save and settings that differ from the defaults and a data folder with a
+space and an accent in its path. Offscreen: every row of the table, a failed import, and the control without the
+launcher's variables. In a virtual X server: the box answered with Enter, Escape and the mouse, with zenity and with SDL's
+own X11 box, and the menu button followed by a new launch. The older files kept their checksums. Not run: Windows, macOS
+and the launchers themselves.
+
 ## Portable mode (Linux desktop)
 
 A port-only extension (#27), off by default. It moves the data folder (save, `BattleShip.cfg.json`, `ssb64.log`, `logs/`,

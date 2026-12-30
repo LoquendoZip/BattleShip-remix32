@@ -15,6 +15,10 @@
 #include "remix/remix_symbols.h"
 #include "PortMenu.h"
 #include "../launcher_support.h"
+#if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
+#define PORT_SAVE_IMPORT_MENU 1
+#include "../save_import_prompt.h"
+#endif
 #include "../port_log.h"
 #include "../android_touch_overlay.h"
 
@@ -961,6 +965,22 @@ void PortMenu::AddMenuSettings() {
             SDL_OpenURL(std::string("file:///" + fs::absolute(filesPath).string()).c_str());
         })
         .Options(ButtonOptions().Tooltip("Opens the folder that contains the save, config, and asset files."));
+
+#ifdef PORT_SAVE_IMPORT_MENU
+    if (ssb64::isSaveImportAvailable()) {
+        AddWidget(path, "Import Older Save (Needs restart)", WIDGET_BUTTON)
+            .RaceDisable(false)
+            .Callback([](WidgetInfo&) {
+                Ship::Context::GetInstance()->GetWindow()->GetGui()->GetGameOverlay()->TextDrawNotification(
+                    8.0f, true, "%s",
+                    ssb64::requestSaveImport() ? "Close the game and open it again to import the older save."
+                                               : "The import could not be scheduled. See ssb64.log.");
+            })
+            .Options(ButtonOptions().Tooltip(
+                "Uses the save and settings from before your launcher kept them in its own folder.\n"
+                "The game asks again when it opens, and keeps a copy of the current ones."));
+    }
+#endif
 
     path.sidebarName = "Graphics";
     path.column = SECTION_COLUMN_1;
