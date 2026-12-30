@@ -138,6 +138,22 @@ int Clamp(const Toggle &toggle, int value) {
     return std::max(toggle.min, std::min(toggle.max, value));
 }
 
+/**
+ * Gives a toggle the value an older version saved for it, unless it already has one of its own.
+ *
+ * Releases up to v2.0.1-port.19 used `gRemix.Toggle.<index>`. The older value stays in the file for a downgrade.
+ *
+ * @return true when the older value was taken.
+ */
+bool AdoptOlderValue(const Toggle &toggle) {
+    const std::string older = "gRemix.Toggle." + std::to_string(toggle.index);
+    if ((CVarGet(toggle.cvar.c_str()) != nullptr) || (CVarGet(older.c_str()) == nullptr)) {
+        return false;
+    }
+    CVarSetInteger(toggle.cvar.c_str(), Clamp(toggle, CVarGetInteger(older.c_str(), toggle.defaults[0])));
+    return true;
+}
+
 int ValueOf(size_t index) {
     const auto override = sOverrides.find(index);
     if (override != sOverrides.end()) {
@@ -234,14 +250,20 @@ extern "C" int remix_toggles_init(void) {
         sToggleAllRows.clear();
         return 0;
     }
+    int adopted = 0;
     for (size_t i = 0; i < sToggles.size(); i++) {
         Toggle &toggle = sToggles[i];
         toggle.index = static_cast<int>(i);
-        toggle.cvar = "gRemix.Toggle." + std::to_string(i);
+        toggle.cvar = "gRemix.Option.T" + std::to_string(i);
         for (int profile = 0; profile < REMIX_TOGGLE_PROFILE_COUNT; profile++) {
             toggle.defaults[profile] = static_cast<int>(ReadWord(kProfileDefaults[profile] + static_cast<uint32_t>(i) * 4));
         }
         sByAddress[toggle.entryAddr] = i;
+        adopted += AdoptOlderValue(toggle) ? 1 : 0;
+    }
+    if (adopted > 0) {
+        CVarSave();
+        port_log("SSB64: remix_toggles: took %d values from an older version\n", adopted);
     }
     ApplyEnvironment();
     port_log("SSB64: remix_toggles: %zu toggles, %zu overridden for this run\n", sToggles.size(), sOverrides.size());
