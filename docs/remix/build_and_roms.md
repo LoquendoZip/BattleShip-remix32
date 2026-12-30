@@ -190,10 +190,9 @@ An error with `--prepare` opens no message box. Not run: the launcher itself, Wi
 
 `settings` in `recomplauncher.json` shows most of the port menu on the game's page in the launcher: Settings, the texture pack
 options and the Remix, Gameplay, Music and Stage pages. The less used ones are `advanced`. Left out: random music, stage and
-Pokemon lists, Player Panel, Training, Modes, texture dumps, the look of the port menu, and anything that is a button. Also
-left out, because the Remix build ignores them although its menu shows them: the port's own Skip Results Screen, Neutral
-Spawns, Bonus Stages and the unlock cheats. Remix has its own versions of the first two, which are listed, and always unlocks
-everything.
+Pokemon lists, Player Panel, Training, Modes, texture dumps, the look of the port menu, and anything that is a button. The
+port's own Skip Results Screen, Neutral Spawns, Bonus Stages and unlock cheats are in neither menu: the Remix build ignores
+them, since Remix has its own versions of the first two, its own stage pages, and always unlocks everything.
 
 - The launcher writes a choice into `BattleShip.cfg.json` while the game is closed, creates the file when it is missing, keeps
   the keys it does not know and reads the file again after the game closes. `/` separates nested keys.

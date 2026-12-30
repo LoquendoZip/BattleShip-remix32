@@ -4,6 +4,11 @@
   texture pack and Smash Remix options, with the less used ones under Show Advanced Options. They are the same options as in
   the game's own menu, so a change in one shows in the other. Close the game before changing them in the launcher. After updating, start
   the game once, so the launcher shows the Smash Remix options you had saved.
+- **Mute on Focus Loss no longer risks the volume.** Settings saved while the window was unfocused could keep Master Volume at 0. If your
+  game is silent, raise it once in **Settings > Audio**.
+- **Remap Range reaches 150%.** The slider in Control Enhancements stopped at 100%.
+- **Options that did nothing left the menu:** the unlock cheats (Smash Remix already unlocks everything), Bonus Stages, and the
+  second copies of Skip Results Screen and Neutral Spawns. The ones in the Remix pages stay.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the
