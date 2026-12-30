@@ -1,30 +1,24 @@
 #include "focus.h"
 
+#include <atomic>
+
 #include "libultraship/bridge/consolevariablebridge.h"
 #include "hooks/Events.h"
 
 namespace ssb64 {
 
-static float sSavedMasterVolume = -1.0f;
+static std::atomic<bool> sIsWindowFocused = true;
 
 static void OnWindowFocus(IEvent* raw) {
-    auto* ev = reinterpret_cast<WindowFocusEvent*>(raw);
-
-    if (!ev->Focused) {
-        if (sSavedMasterVolume < 0.0f && CVarGetInteger("gSettings.FocusControl.MuteOnFocusLoss", 0)) {
-            sSavedMasterVolume = CVarGetFloat("gSettings.Audio.MasterVolume", 1.0f);
-            CVarSetFloat("gSettings.Audio.MasterVolume", 0.0f);
-        }
-    } else {
-        if (sSavedMasterVolume >= 0.0f) {
-            CVarSetFloat("gSettings.Audio.MasterVolume", sSavedMasterVolume);
-            sSavedMasterVolume = -1.0f;
-        }
-    }
+    sIsWindowFocused = reinterpret_cast<WindowFocusEvent*>(raw)->Focused;
 }
 
 void RegisterFocusListener() {
     REGISTER_LISTENER(WindowFocusEvent, EVENT_PRIORITY_NORMAL, OnWindowFocus);
+}
+
+bool IsMutedByFocusLoss() {
+    return !sIsWindowFocused && CVarGetInteger("gSettings.FocusControl.MuteOnFocusLoss", 0) != 0;
 }
 
 } // namespace ssb64
