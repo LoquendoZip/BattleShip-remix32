@@ -133,6 +133,9 @@ by itself; Releases shows the date. Don't tell players there that a fix is out, 
   (desktop)" in `docs/remix/build_and_roms.md`. Before changing it, read the guide
   (https://github.com/elripalda/RecompLauncher, `docs/ADD-SUPPORT.md` and `docs/DEVELOPERS.md`) and validate the file
   against its schema.
+- **Game Settings** come from `settings` in the same file. A port menu option that is added, renamed or gets another default
+  needs the same change there: "Launcher settings" in `docs/remix/build_and_roms.md`. `run_launcher_support_tests` catches
+  renamed options, not changed defaults.
 - **Not allowed** in the guide lists what gets a release sent back: read it before changing how the game starts or where it
   keeps files. It forbids copying old files into `{data}` on the first start. The launcher's backups follow a move only
   between places that a manifest or its catalog named, so saves from before our first manifest are not carried over:

@@ -184,7 +184,7 @@ Rules that follow from the layout:
 
 `port/remix/remix_toggles.{h,cpp}` builds the Remix settings from the image: the five `Menu.entry` lists (`Toggles.head_{remix,gameplay,music,stage,pokemon}_settings`, linked by the word at `+0x1C`) hold
 531 toggles; the non-title nodes sorted by address are exactly the order of `Toggles.profile_defaults_{CE,TE,NE,JP}` (the four profiles: Community, Tournament, Netplay, Japanese). A node is
-`type, value, min, max, a_function, string_table, copy_address, next, label, extra, title...` (`Menu.asm`). Values live in the CVar `gRemix.Toggle.<index>` (persistent). Overrides for a run:
+`type, value, min, max, a_function, string_table, copy_address, next, label, extra, title...` (`Menu.asm`). Values live in the CVar `gRemix.Option.T<index>` (persistent). Overrides for a run:
 `SSB64_REMIX_TOGGLES="Title=value;..."` (title of the entry in `Toggles.asm`, case-insensitive) and `SSB64_REMIX_PROFILE=0..3`.
 
 Game code reads a setting with `gmRemixToggle(<label>)` or `gmRemixToggleVS(<label>)` (`gm/gmremixtoggle.h`): `label` is the name in `Toggles.asm` without `entry_`, resolved to

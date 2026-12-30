@@ -56,7 +56,7 @@ VS demo, credits, boot).
   menu also opens during a match, so the first preview remembers the BGM id playing (or none) and closing the menu (`PortMenu::UpdateElement`,
   `remix_toggle_action_menu_closed`) puts it back or stops the music; a Menu Music press after a preview keeps the track it chose.
 - `port/remix/remix_toggles.{h,cpp}`: the registry is built at start-up from the `Menu.entry` nodes of the Remix RAM image (value, range,
-  string table, title) and the four `Toggles.profile_defaults_*`. A value is the CVar `gRemix.Toggle.<index>`. Environment:
+  string table, title) and the four `Toggles.profile_defaults_*`. A value is the CVar `gRemix.Option.T<index>`. Environment:
   `SSB64_REMIX_PROFILE=<0..3>`, `SSB64_REMIX_TOGGLES="<title>=<value>;..."`. Match code reads a toggle with `gmRemixToggle(name)`
   (`gm/gmremixtoggle.c`); `gmRemixToggleModeIsGuarded()` is true in the Bonus and 1P Game modes.
 - There is no SRAM image: the vanilla save goes through `port_save.cpp`/`lbBackup`, Remix toggles and panels through CVars.

@@ -135,6 +135,8 @@ Everything below comes from BattleShip and is toggleable in-game from the ESC me
 game data and starts the game. The save, settings, logs and `mods/` then stay in the launcher's folder for the game
 (`recompdata`), and the launcher installs the updates instead of the game.
 
+The game's page in the launcher also has the most used options of the game's menu. Close the game before changing them there.
+
 A copy played in a launcher before this support kept its files elsewhere. The first time the launcher's folder has no save
 and the game finds an older one, it asks whether to import that save and its settings. **Settings > General > Import Older
 Save** in the game's menu does it later. The older files are never changed, and the ones an import replaces are kept as

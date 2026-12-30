@@ -34,6 +34,10 @@ default. A block saved as an object loads as before. `ConsoleVariable` no longer
 Players who had saved toggles will see them again after the update, including old ones from earlier sessions that the
 file kept without loading.
 
+Follow-up after `v2.0.1-port.19`: toggles are now `gRemix.Option.T<index>`, so the block is always an object and a launcher can
+edit one without dropping the rest. `remix_toggles_init` copies the older values once. See "Launcher settings" in
+[build_and_roms](../remix/build_and_roms.md).
+
 ## Checks
 
 - `libultraship/tests/console_variable_tests.cpp` (gtest, `lus_tests` with `-DLUS_BUILD_TESTS=ON`): an object block, an
