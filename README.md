@@ -97,7 +97,7 @@ Everything below comes from BattleShip and is toggleable in-game from the ESC me
 - **Disable Stage Hazards**
 - **Hitbox view** — visualize hitboxes / hurtboxes / collision
 - **Boot straight to the VS character-select screen**, **Skip Results Screen**, **Force CPU Level 9**
-- **Unlocks** — unlock everything, or individual characters (Captain Falcon, Jigglypuff, Luigi, Ness) and features (Mushroom Kingdom, Item Switch menu, Sound Test)
+- **Everything unlocked from the start**, as in Smash Remix
 
 ### Audio
 
