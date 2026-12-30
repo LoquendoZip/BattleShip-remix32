@@ -8,31 +8,21 @@ final class TouchControlsScale {
     static final int MIN_PERCENT = 50;
     static final int MAX_PERCENT = 150;
 
-    /** Sizes in dp at 100% that the overlap limit depends on; TouchOverlay places the buttons with them. */
+    /** Sizes in dp at 100% that the overlap limit depends on; TouchControlSpec places the buttons with them. */
     static final int B_DIAMETER_DP = 110;
     static final int B_MARGIN_END_DP = 150;
     static final int B_MARGIN_BOTTOM_DP = 90;
     static final int START_DIAMETER_DP = 70;
     static final int SHOULDER_DIAMETER_DP = 90;
     static final int SHOULDER_MARGIN_TOP_DP = 24;
+    static final int PAD_DIAMETER_DP = 96;
     /** Distance in dp, at 100%, from the stick centre to the left and to the bottom edge. */
     static final int STICK_CENTER_MARGIN_DP = 130;
 
     /** Width in dp, at 100%, from the screen centre to the edge that Start (half of it) and B with its margin need. */
-    static final int HALF_WIDTH_DP = 310;
+    static final int HALF_WIDTH_DP = START_DIAMETER_DP / 2 + B_MARGIN_END_DP + B_DIAMETER_DP;
     /** Height in dp, at 100%, that the Z/R row and the B button need above each other. */
-    static final int HEIGHT_DP = 336;
-
-    // SDL_GameController values verified against the pinned libultraship defaults.
-    static final int SDL_BUTTON_LEFT_SHOULDER = 9;
-    static final int SDL_BUTTON_DPAD_UP = 11;
-    static final int SDL_BUTTON_DPAD_DOWN = 12;
-    static final int SDL_BUTTON_DPAD_LEFT = 13;
-    static final int SDL_BUTTON_DPAD_RIGHT = 14;
-    static final int SDL_AXIS_RIGHT_X = 2;
-    static final int SDL_AXIS_RIGHT_Y = 3;
-    static final int SDL_AXIS_MIN = -32768;
-    static final int SDL_AXIS_MAX = 32767;
+    static final int HEIGHT_DP = SHOULDER_MARGIN_TOP_DP + SHOULDER_DIAMETER_DP + B_DIAMETER_DP + B_MARGIN_BOTTOM_DP;
 
     private TouchControlsScale() {
     }

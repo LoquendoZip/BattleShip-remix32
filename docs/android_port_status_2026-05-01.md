@@ -111,6 +111,35 @@ Port-only extension; neither the original game nor Smash Remix has touch control
   The game picture itself is black on that emulator, with and without the option. The new stick position was not tested
   on a phone.
 
+### Touch layout editor (PR #39)
+
+Port-only extension, like the size option: there is no source behavior to match. The default layout, its sizes and the
+stick in the corner are the ones used before the editor.
+
+- **Activation:** port menu, Settings > Input Mappings > Edit Touch Layout. Android only. It closes the menu and opens edit
+  mode over the game, which keeps running but gets no input from the controls.
+- **Edit mode:** drag any button, the menu button or the ring of the stick. The bar at the bottom has **Extra buttons**
+  (ON/OFF), **Reset** (default places of the layout on screen), **Cancel** and **OK**. Only OK saves. The Back key, and a
+  physical controller that hides the controls, work as Cancel.
+- **Extra buttons:** off by default. They add L, a D-pad and a C-pad, with libultraship's default mapping: left shoulder,
+  D-pad buttons and right stick. The pads accept diagonals (`PadDirection`).
+- **Two layouts:** the one with the extra buttons and the one without keep separate places, so turning the buttons off
+  brings the previous layout back.
+- **Saved places:** `TouchLayoutStore` keeps them in the app's `touch_layout` preferences, as fractions of the free room, so
+  a control stays on screen when the overlay or Touch Controls Size changes. The stick stays in the left half, the area
+  that captures it.
+- **Default places:** `TouchControlSpec`. At the default places no two controls overlap in either layout, for the sizes
+  that `TouchControlsScale.effectivePercent` allows. Moved controls may overlap: the limit does not know about them.
+- **Held controls:** opening the editor, or hiding the overlay, releases every control first, so none stays pressed.
+- **Threads:** the menu button sets a flag on the game thread (`port_touch_overlay_request_layout_edit`), and the overlay's
+  poll takes it once the menu is closed.
+- **Gamepads:** the overlay counts the paired controllers when an input device changes, not on every poll.
+- **Tests:** `tests/android/TouchLayoutTest.java` (plain Java, no device). On an Android 14 emulator, with
+  the arm64 build: the default layout, turning the extra buttons on and off, moving A and the stick, OK, Cancel, Back,
+  Reset and a restart; the D-pad and C-pad in the menus; L (taunt), Z (shield), R (grab) and C-up (jump) in a match; a
+  stick and an A button held while the menu opened; 50%, 100% and the largest size, and a 16:9 screen. Not tested on a
+  phone, and the ARM32 build was not run.
+
 ### ROM extraction architecture
 
 We **never ship Nintendo content**. `BattleShip.o2r` is generated
@@ -185,52 +214,8 @@ adb shell am start -n com.jrickey.battleship.debug/com.jrickey.battleship.BootAc
 - App icon + adaptive launcher icon
 - Auto-hide touch overlay when paired Bluetooth/USB controller detected
 - Per-button press visual feedback (state-list drawables)
-- Layout configurability via res/values/dimens.xml
 - Release signing config + AAB build for Play Store
 - In-game SAF picker for re-extraction (currently you have to wipe
   BattleShip.o2r manually to re-trigger)
 - Investigate AAudio backend for lower audio latency
 - Bump SDL2 to a release with the `RECEIVER_EXPORTED` fix
-
-
-### Expanded N64 touch layout — first implementation phase
-
-The Android overlay adds the missing digital controls alongside the existing analog stick:
-
-- **L** uses SDL GameController button 9 (left shoulder).
-- **D-pad** uses SDL buttons 11–14 (up, down, left, right).
-- **C-pad** uses the right-stick axes (RIGHTX / RIGHTY), with four separate touch targets.
-- A/B, Z/R, Start and the menu shortcut retain their existing input routes.
-- Each button tracks its own active pointer, so another finger touching elsewhere cannot accidentally activate or release it.
-- Opposite C-pad directions share an axis state: releasing one direction does not leave the other direction stuck or incorrectly centered.
-
-The SDL values were checked against the exact libultraship submodule revision pinned by this repository. The plain-Java sizing test also checks the new SDL constants and layout bounds.
-
-**Validation status:** changes are committed on feature/android-touch-controls, but an Android build and device smoke test are still required. This phase implements the classic full-control layout; the alternate compact layout and the layout editor (move, resize, opacity, saved profiles and reset) remain future work.
-
-### Touch layout editor and low-end device follow-up (2026-12-26)
-
-The feature branch now includes a first usable layout editor:
-
-- The MOVER control switches the overlay into edit mode; drag any face/shoulder/D-pad/C-pad/menu button and press GUARDAR to leave edit mode.
-- Button positions are saved in app-private SharedPreferences as normalized coordinates, so they survive app restarts and changes in screen dimensions.
-- The analog stick's visual/input anchor can also be dragged while edit mode is active; its position is saved independently and remains inside the left-side capture area.
-- The editor is intentionally lightweight: it reuses the existing overlay views and stores only a few numeric preferences. Per-button resizing/opacity, alternate compact layout, and a reset-to-defaults action are still pending.
-
-Performance/compatibility changes in the same branch:
-
-- Physical controller enumeration is now cached and refreshed on input-device add/remove/change events rather than re-enumerated on every visibility poll.
-- The overlay's menu/scale visibility poll was relaxed from 100 ms to 200 ms.
-- The editor's pointer coordinate calculation avoids API-29-only MotionEvent overloads, preserving the Android API 24 minimum.
-- ARM32 (armeabi-v7a) and ARM64 (arm64-v8a) remain separate CI builds. A build is not considered validated until both jobs pass and the APK is tested on a physical phone.
-
-### APK update signature diagnosis
-
-The ABI workflow previously used Gradle's automatically generated debug signing key on each fresh GitHub runner. That key changes between runners, so Android rejects an in-place update signed by a different key even when the package name is unchanged. The ABI workflow now reads the same stable signing-key secrets as the release workflow (SSB64_ANDROID_KEYSTORE_BASE64, SSB64_ANDROID_KEYSTORE_PASSWORD, SSB64_ANDROID_KEY_ALIAS, SSB64_ANDROID_KEY_PASSWORD). If those secrets are absent, Gradle still falls back to a temporary debug key and updates across CI runs will continue to fail. A build already installed with an older temporary key may require one final uninstall/reinstall; subsequent builds signed with the configured stable key can update normally.
-
-**Current validation:** editor, stick repositioning, controller-cache and signing-workflow changes are committed on feature/android-touch-controls. The newest ARM32/ARM64 workflow run is still in progress; the editor has not yet been verified on a physical Redmi A3.
-
-
-## Combined upstream + Android touch build
-
-The integration branch `build/android32-upstream-touch-merge` is based on the updated `feature/remix-port` branch and carries forward the Android touch layout editor, saved control positions, N64 directional-pad mappings, and the Android ARM32 CI workflow. The original branches remain unchanged.
