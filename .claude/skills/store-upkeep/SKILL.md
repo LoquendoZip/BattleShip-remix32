@@ -82,6 +82,7 @@ helps a lot. If you can, open an issue at <issues link>, I track bugs there"
 - Typed text can arrive scrambled. Set the field through its native `value` setter plus an `input` event, compare the
   value with the draft, and look at a screenshot before sending.
 - Long pages are cut when read: read them in slices.
+- The browser shows a debugging bar while its tabs are driven. Dismissing it closes them all: ask the owner to leave it open.
 - Match a report by author and text, not by position, and check that it has no reply yet before posting.
 - An element found in the page can belong to a hidden panel or to another game. Open the editor of BattleShip Remix and
   confirm the field's current value first.
@@ -89,7 +90,8 @@ helps a lot. If you can, open an issue at <issues link>, I track bugs there"
 ## Quiver Launcher
 
 App tabs: Overview, Releases, Community (Player feedback, Discussions, Listing corrections), Listing, Install & saves.
-"Check for release" makes it look for a new version.
+"Check for release" makes it look for a new version. A new release then waits 48 hours and a virus scan before it goes live
+by itself; Releases shows the date. Don't tell players there that a fix is out, or mark one fixed, before that.
 
 **Install & saves** is a single JSON that Quiver staff review before players get it:
 
@@ -100,7 +102,8 @@ App tabs: Overview, Releases, Community (Player feedback, Discussions, Listing c
   build). The launcher puts it in the app's folder, which only the Windows build searches by default.
 - `saves.locations` must list only `ssb64_save.bin` and `BattleShip.cfg.json` (`"kind": "settings"`): root `app` on
   Windows, root `data` under `BattleShip-Remix/` on Linux and macOS. A wider path backs up game files and texture dumps
-  and raises the "Save backup warnings" on that page.
+  and raises the "Save backup warnings" on that page. Quiver does not read the manifest's `saves`: from v2.0.1-port.19 the
+  save is in `recompdata/` under root `app` on the three systems. Keep the older places listed for earlier saves.
 - Quiver also reads `recomplauncher.json`: the one in the installed release or, when it has none, a copy of the one in the
   repository's default branch. A pushed manifest therefore reaches players of the current release before the version that
   supports it. This happened with v2.0.1-port.18: Quiver ran `--prepare`, which that build ignores, so the game opened
