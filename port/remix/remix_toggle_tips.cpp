@@ -89,8 +89,8 @@ constexpr ToggleTip kGameplayPageTips[] = {
       "Sets how long both fighters freeze when a hit lands. JAPANESE, MELEE and ULTIMATE use the length of that game and NONE "
       "removes hitlag. Not used in 1P and Bonus modes." },
     { REMIX_SYM_Toggles__entry_di,
-      "Sets how far directional influence can bend knockback. JAPANESE is weaker than normal and ULTIMATE weaker still. Not used "
-      "in 1P and Bonus modes." },
+      "Sets how far the stick moves a fighter while a hit freezes it. JAPANESE is weaker than normal and ULTIMATE weaker still. "
+      "Not used in 1P and Bonus modes." },
     { REMIX_SYM_Toggles__entry_japanese_sounds,
       "Uses the Japanese version's hit, beam sword and projectile sounds. DEFAULT only for the fighters that had them there, "
       "ALWAYS for everyone and NEVER for no one." },
