@@ -1,9 +1,5 @@
 ## Highlights
 
-**Rebuilt on December 30, 2026.** If you downloaded this version earlier that day, download it again: the version number is the
-same, so the game does not offer the update. The rebuild adds the game settings in RecompLauncher and the fixes to Mute on Focus Loss,
-Remap Range and the menu.
-
 - **Remix settings come back after restarting the game.** Once "Skip Results Screen" had been saved, or a profile
   loaded, the gameplay, music, stage and Pokemon settings were forgotten on the next launch (Player Panel, Modes and
   Training were not affected). Settings you saved in earlier sessions may come back on now: check them once.
