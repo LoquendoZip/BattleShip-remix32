@@ -69,6 +69,7 @@
       "label": "Anti-Aliasing (MSAA)",
       "help": "Smooths jagged edges. 1 is off, and higher is smoother and heavier.",
       "group": "Video",
+      "when": { "CVars/gRemix/Option/T21": "0" },
       "slider": { "key": "CVars/gMSAAValue", "min": 1, "max": 8, "step": 1, "format": "%d" },
       "defaults": { "CVars/gMSAAValue": "1" }
     },
@@ -141,7 +142,7 @@
     {
       "id": "sdlwindowedfullscreen",
       "label": "Windowed Fullscreen",
-      "help": "Makes fullscreen a borderless window, which is quicker to switch away from.",
+      "help": "Makes fullscreen a borderless window, which is quicker to switch away from. Linux, and Windows with OpenGL.",
       "group": "Video",
       "advanced": true,
       "choices": [
@@ -283,17 +284,6 @@
       "defaults": { "CVars/gEnhancements/BootToVSCSS": "0" }
     },
     {
-      "id": "enhancements_skipresultsscreen",
-      "label": "Skip Results Screen",
-      "help": "Skips the victory podium and returns directly to the Character Select Screen.",
-      "group": "Gameplay",
-      "choices": [
-        { "label": "Off", "set": { "CVars/gEnhancements/SkipResultsScreen": "0" } },
-        { "label": "On", "set": { "CVars/gEnhancements/SkipResultsScreen": "1" } }
-      ],
-      "defaults": { "CVars/gEnhancements/SkipResultsScreen": "0" }
-    },
-    {
       "id": "enhancements_classiccoop",
       "label": "1P Game Co-op",
       "help": "Lets a second player or a CPU ally join the whole 1P Game.",
@@ -317,20 +307,9 @@
       "defaults": { "CVars/gEnhancements/ClassicCoopFriendlyFire": "0" }
     },
     {
-      "id": "enhancements_bonusstagesenabled",
-      "label": "Bonus Stages",
-      "help": "Adds a page with Final Destination, Metal Cavern and Battlefield to the VS and Training stage select.",
-      "group": "Gameplay",
-      "choices": [
-        { "label": "Off", "set": { "CVars/gEnhancements/BonusStagesEnabled": "0" } },
-        { "label": "On", "set": { "CVars/gEnhancements/BonusStagesEnabled": "1" } }
-      ],
-      "defaults": { "CVars/gEnhancements/BonusStagesEnabled": "1" }
-    },
-    {
       "id": "enhancements_stagehazardsdisabled",
       "label": "Disable Stage Hazards",
-      "help": "Turns off moving platforms, tornadoes, Arwings, wind and other stage hazards.",
+      "help": "Turns off the hazards of the original stages. For every stage, use Hazard Mode in Remix Stages.",
       "group": "Gameplay",
       "choices": [
         { "label": "Off", "set": { "CVars/gEnhancements/StageHazardsDisabled": "0" } },
@@ -363,7 +342,7 @@
     {
       "id": "enhancements_cpulevel9",
       "label": "Force CPU Level 9",
-      "help": "Sets every CPU player to level 9.",
+      "help": "Sets every CPU player to level 9 in VS.",
       "group": "Gameplay",
       "choices": [
         { "label": "Off", "set": { "CVars/gEnhancements/CpuLevel9": "0" } },
@@ -384,21 +363,9 @@
       "defaults": { "CVars/gEnhancements/CompRuleset": "0" }
     },
     {
-      "id": "enhancements_neutralspawns",
-      "label": "Neutral Spawns on Dream Land",
-      "help": "Starts 1v1 and team battles from balanced positions on opposite sides.",
-      "group": "Gameplay",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gEnhancements/NeutralSpawns": "0" } },
-        { "label": "On", "set": { "CVars/gEnhancements/NeutralSpawns": "1" } }
-      ],
-      "defaults": { "CVars/gEnhancements/NeutralSpawns": "0" }
-    },
-    {
       "id": "enhancements_musicselection",
       "label": "Music Selection Screen",
-      "help": "Lets you pick the music after the stage. Replaces Shuffle Music.",
+      "help": "Lets you pick the music after an original stage. Replaces Shuffle Music.",
       "group": "Gameplay",
       "advanced": true,
       "choices": [
@@ -410,7 +377,7 @@
     {
       "id": "enhancements_shufflemusic",
       "label": "Shuffle Music",
-      "help": "Plays a random track after you choose the stage.",
+      "help": "Plays a random track on the original stages.",
       "group": "Gameplay",
       "advanced": true,
       "when": { "CVars/gEnhancements/MusicSelection": "0" },
@@ -611,7 +578,7 @@
     {
       "id": "enhancements_analogremap_p1_range",
       "label": "NRage Range (P1)",
-      "help": "How strong a full tilt is. 1.00 is the N64's own maximum.",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
       "group": "Controls",
       "advanced": true,
       "when": { "CVars/gEnhancements/AnalogRemap/P1/Enabled": "1" },
@@ -643,7 +610,7 @@
     {
       "id": "enhancements_analogremap_p2_range",
       "label": "NRage Range (P2)",
-      "help": "How strong a full tilt is. 1.00 is the N64's own maximum.",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
       "group": "Controls",
       "advanced": true,
       "when": { "CVars/gEnhancements/AnalogRemap/P2/Enabled": "1" },
@@ -675,7 +642,7 @@
     {
       "id": "enhancements_analogremap_p3_range",
       "label": "NRage Range (P3)",
-      "help": "How strong a full tilt is. 1.00 is the N64's own maximum.",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
       "group": "Controls",
       "advanced": true,
       "when": { "CVars/gEnhancements/AnalogRemap/P3/Enabled": "1" },
@@ -707,99 +674,12 @@
     {
       "id": "enhancements_analogremap_p4_range",
       "label": "NRage Range (P4)",
-      "help": "How strong a full tilt is. 1.00 is the N64's own maximum.",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
       "group": "Controls",
       "advanced": true,
       "when": { "CVars/gEnhancements/AnalogRemap/P4/Enabled": "1" },
       "slider": { "key": "CVars/gEnhancements/AnalogRemap/P4/Range", "min": 0.5, "max": 1.5, "step": 0.05, "format": "%.2f" },
       "defaults": { "CVars/gEnhancements/AnalogRemap/P4/Range": "1.00" }
-    },
-    {
-      "id": "cheats_unlockall",
-      "label": "Unlock Everything",
-      "group": "Cheats",
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockAll": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockAll": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockAll": "0" }
-    },
-    {
-      "id": "cheats_unlockcaptain",
-      "label": "Unlock Captain Falcon",
-      "group": "Cheats",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockCaptain": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockCaptain": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockCaptain": "0" }
-    },
-    {
-      "id": "cheats_unlockpurin",
-      "label": "Unlock Jigglypuff",
-      "group": "Cheats",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockPurin": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockPurin": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockPurin": "0" }
-    },
-    {
-      "id": "cheats_unlockluigi",
-      "label": "Unlock Luigi",
-      "group": "Cheats",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockLuigi": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockLuigi": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockLuigi": "0" }
-    },
-    {
-      "id": "cheats_unlockness",
-      "label": "Unlock Ness",
-      "group": "Cheats",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockNess": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockNess": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockNess": "0" }
-    },
-    {
-      "id": "cheats_unlockinishie",
-      "label": "Unlock Mushroom Kingdom",
-      "group": "Cheats",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockInishie": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockInishie": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockInishie": "0" }
-    },
-    {
-      "id": "cheats_unlockitemswitch",
-      "label": "Unlock Item Switch Menu",
-      "group": "Cheats",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockItemSwitch": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockItemSwitch": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockItemSwitch": "0" }
-    },
-    {
-      "id": "cheats_unlocksoundtest",
-      "label": "Unlock Sound Test Menu",
-      "group": "Cheats",
-      "advanced": true,
-      "choices": [
-        { "label": "Off", "set": { "CVars/gCheats/UnlockSoundTest": "0" } },
-        { "label": "On", "set": { "CVars/gCheats/UnlockSoundTest": "1" } }
-      ],
-      "defaults": { "CVars/gCheats/UnlockSoundTest": "0" }
     },
     {
       "id": "hirestextures_enabled",
@@ -860,7 +740,7 @@
       "defaults": { "CVars/gRemix/Option/T16": "1" }
     },
     {
-      "id": "remix_always_show_full_results",
+      "id": "remix_full_results",
       "label": "Always Show Full Results",
       "help": "Stock matches show the more detailed results screen that time matches use, with KO counts.",
       "group": "Remix",
@@ -872,7 +752,7 @@
       "defaults": { "CVars/gRemix/Option/T22": "1" }
     },
     {
-      "id": "remix_default_cpu_lvl_v_s",
+      "id": "remix_default_cpu_level",
       "label": "Default CPU Level (VS)",
       "help": "The level the CPU players start on in VS. DEFAULT is 3.",
       "group": "Remix",
@@ -950,7 +830,7 @@
       "defaults": { "CVars/gRemix/Option/T15": "1" }
     },
     {
-      "id": "remix_random_select",
+      "id": "remix_variant_random",
       "label": "Random Select",
       "help": "Which fighters Random Select can pick.",
       "group": "Remix",
@@ -963,7 +843,7 @@
       "defaults": { "CVars/gRemix/Option/T19": "0" }
     },
     {
-      "id": "remix_l_selects_random_character",
+      "id": "remix_l_random_char",
       "label": "'L' Selects Random Character",
       "help": "Pressing L on the character select screen picks a random character for your token.",
       "group": "Remix",
@@ -987,7 +867,7 @@
       "defaults": { "CVars/gRemix/Option/T2": "1" }
     },
     {
-      "id": "remix_dpad_css_cursor_control",
+      "id": "remix_dpad_css_control",
       "label": "Dpad CSS Cursor Control",
       "help": "Lets you move the cursor on the character select screen with the D-pad.",
       "group": "Remix",
@@ -1033,7 +913,7 @@
       "defaults": { "CVars/gRemix/Option/T30": "0" }
     },
     {
-      "id": "remix_special_model_display",
+      "id": "remix_special_model",
       "label": "Special Model Display",
       "help": "Shows hitboxes and hurtboxes for practice. HITBOX+ keeps the fighters visible, and ECB shows their collision shape.",
       "group": "Remix",
@@ -1046,7 +926,7 @@
       "defaults": { "CVars/gRemix/Option/T8": "0" }
     },
     {
-      "id": "remix_advanced_hurtbox_display",
+      "id": "remix_advanced_hurtbox",
       "label": "Advanced Hurtbox Display",
       "help": "Colors the hurtboxes by state while they are shown, such as reflecting, armored or impossible to grab.",
       "group": "Remix",
@@ -1058,7 +938,7 @@
       "defaults": { "CVars/gRemix/Option/T9": "0" }
     },
     {
-      "id": "remix_color_overlays",
+      "id": "remix_practice_overlay",
       "label": "Color Overlays",
       "help": "Tints each fighter with a color for its state, such as landing or turning. A practice aid.",
       "group": "Remix",
@@ -1121,7 +1001,7 @@
       "defaults": { "CVars/gRemix/Option/T31": "0" }
     },
     {
-      "id": "remix_disable_anti_aliasing",
+      "id": "remix_disable_aa",
       "label": "Disable Anti-Aliasing",
       "help": "Turns off anti-aliasing (edge smoothing) for a sharper, more pixelated image.",
       "group": "Remix",
@@ -1133,9 +1013,9 @@
       "defaults": { "CVars/gRemix/Option/T21": "0" }
     },
     {
-      "id": "remix_fps_display_beta",
+      "id": "remix_fps",
       "label": "FPS Display (BETA)",
-      "help": "Shows a frame rate counter. OVERCLOCKED measures against the overclocked frame time.",
+      "help": "Opens a window with the frame rate. Both modes show the same here. Close that window in the game.",
       "group": "Remix",
       "advanced": true,
       "choices": [
@@ -1184,7 +1064,7 @@
       "defaults": { "CVars/gRemix/Option/T10": "0" }
     },
     {
-      "id": "remix_jigglypuff_sing_gfx_anims",
+      "id": "remix_puff_sing_anim",
       "label": "Jigglypuff Sing GFX Anims",
       "help": "Keeps the animated size of Jigglypuff's Sing effect. Turn it off to show the effect at a fixed size.",
       "group": "Remix",
@@ -1208,7 +1088,7 @@
       "defaults": { "CVars/gRemix/Option/T28": "1" }
     },
     {
-      "id": "remix_z_cancel",
+      "id": "remix_z_cancel_opts",
       "label": "Z-Cancel",
       "help": "How a well timed Z shortens the landing of an aerial attack. AUTO always succeeds, and GLIDE MODE slides after a miss.",
       "group": "Remix Gameplay",
@@ -1222,7 +1102,7 @@
       "defaults": { "CVars/gRemix/Option/T39": "0" }
     },
     {
-      "id": "remix_punish_failed_z_cancel",
+      "id": "remix_punish_on_failed_z_cancel",
       "label": "Punish Failed Z-Cancel",
       "help": "What happens to a fighter that misses a Z-cancel.",
       "group": "Remix Gameplay",
@@ -1244,7 +1124,7 @@
       "defaults": { "CVars/gRemix/Option/T40": "0" }
     },
     {
-      "id": "remix_air_dodging",
+      "id": "remix_air_dodge",
       "label": "Air Dodging",
       "help": "Dodge in the air with the shield button.",
       "group": "Remix Gameplay",
@@ -1268,7 +1148,7 @@
       "defaults": { "CVars/gRemix/Option/T51": "0" }
     },
     {
-      "id": "remix_spot_dodging",
+      "id": "remix_spot_dodge",
       "label": "Spot Dodging",
       "help": "Hold Z and pull the stick down on the ground to dodge in place.",
       "group": "Remix Gameplay",
@@ -1279,7 +1159,7 @@
       "defaults": { "CVars/gRemix/Option/T50": "0" }
     },
     {
-      "id": "remix_perfect_shielding",
+      "id": "remix_perfect_shield",
       "label": "Perfect Shielding",
       "help": "Shielding just as a hit lands removes the shield stun and sends projectiles back.",
       "group": "Remix Gameplay",
@@ -1290,7 +1170,7 @@
       "defaults": { "CVars/gRemix/Option/T48": "0" }
     },
     {
-      "id": "remix_parrying_beta",
+      "id": "remix_parry",
       "label": "Parrying (BETA)",
       "help": "Releasing the shield just as an attack arrives parries it and leaves the attacker vulnerable.",
       "group": "Remix Gameplay",
@@ -1314,7 +1194,7 @@
       "defaults": { "CVars/gRemix/Option/T53": "0" }
     },
     {
-      "id": "remix_ledge_trumping",
+      "id": "remix_ledge_trump",
       "label": "Ledge Trumping",
       "help": "Jumping to a ledge that another fighter is holding knocks them off and takes the ledge.",
       "group": "Remix Gameplay",
@@ -1326,7 +1206,7 @@
       "defaults": { "CVars/gRemix/Option/T52": "0" }
     },
     {
-      "id": "remix_edge_c_jumping",
+      "id": "remix_ledge_jump",
       "label": "Edge C-Jumping",
       "help": "Tap a C button while hanging on a ledge to climb up and finish with a jump.",
       "group": "Remix Gameplay",
@@ -1338,7 +1218,7 @@
       "defaults": { "CVars/gRemix/Option/T47": "0" }
     },
     {
-      "id": "remix_footstool_jumping",
+      "id": "remix_footstool",
       "label": "Footstool Jumping",
       "help": "Jump on another fighter in mid-air to bounce off it and send them tumbling.",
       "group": "Remix Gameplay",
@@ -1350,7 +1230,7 @@
       "defaults": { "CVars/gRemix/Option/T44": "0" }
     },
     {
-      "id": "remix_jab_locking",
+      "id": "remix_jab_lock",
       "label": "Jab Locking",
       "help": "Weak hits on a fighter bouncing on the ground keep them down.",
       "group": "Remix Gameplay",
@@ -1362,7 +1242,7 @@
       "defaults": { "CVars/gRemix/Option/T46": "0" }
     },
     {
-      "id": "remix_charge_smashes",
+      "id": "remix_charged_smashes",
       "label": "Charge Smashes",
       "help": "Hold A to charge a smash attack.",
       "group": "Remix Gameplay",
@@ -1376,7 +1256,7 @@
     {
       "id": "remix_di",
       "label": "DI",
-      "help": "How far you can bend knockback with the stick. JAPANESE is weaker, and ULTIMATE weaker still.",
+      "help": "How far the stick moves you while a hit freezes you. JAPANESE is weaker, ULTIMATE weaker still. VS and Training only.",
       "group": "Remix Gameplay",
       "choices": [
         { "label": "NORMAL", "set": { "CVars/gRemix/Option/T34": "0" } },
@@ -1411,7 +1291,7 @@
       "defaults": { "CVars/gRemix/Option/T32": "0" }
     },
     {
-      "id": "remix_shield_stun",
+      "id": "remix_shieldstun",
       "label": "Shield Stun",
       "help": "How long a fighter is stuck after blocking a hit. Not used in 1P and Bonus modes.",
       "group": "Remix Gameplay",
@@ -1425,7 +1305,7 @@
       "defaults": { "CVars/gRemix/Option/T38": "0" }
     },
     {
-      "id": "remix_japanese_stun_sleep",
+      "id": "remix_j_stun_sleep",
       "label": "Japanese Stun/Sleep",
       "help": "Shortens dizziness and sleep, as in the Japanese version. Not used in 1P and Bonus modes.",
       "group": "Remix Gameplay",
@@ -1520,7 +1400,7 @@
       "defaults": { "CVars/gRemix/Option/T55": "0" }
     },
     {
-      "id": "remix_stopwatch_item",
+      "id": "remix_stopwatch_behaviour",
       "label": "Stopwatch Item",
       "help": "What the Stopwatch item does. DEFAULT backfires 10% of the time.",
       "group": "Remix Gameplay",
@@ -1535,7 +1415,7 @@
       "defaults": { "CVars/gRemix/Option/T62": "0" }
     },
     {
-      "id": "remix_all_items_r_drop_aerial",
+      "id": "remix_item_dropping",
       "label": "All Items R Drop (Aerial)",
       "help": "Press R in the air to drop any held item instead of throwing it.",
       "group": "Remix Gameplay",
@@ -1569,7 +1449,7 @@
       "defaults": { "CVars/gRemix/Option/T56": "0" }
     },
     {
-      "id": "remix_special_zoom_beta",
+      "id": "remix_special_zoom",
       "label": "Special Zoom (BETA)",
       "help": "Zooms in with slow motion on knockouts and some special moves.",
       "group": "Remix Gameplay",
@@ -1582,7 +1462,7 @@
       "defaults": { "CVars/gRemix/Option/T57": "0" }
     },
     {
-      "id": "remix_blastzone_warp_beta",
+      "id": "remix_blastzone_warp",
       "label": "BlastZone Warp (BETA)",
       "help": "Fighters that leave the blast zone come back on the opposite side instead of being knocked out.",
       "group": "Remix Gameplay",
@@ -1628,7 +1508,7 @@
     {
       "id": "remix_play_music",
       "label": "Play Music",
-      "help": "Turns the stage music on or off.",
+      "help": "Turns all the music on or off, menus included.",
       "group": "Remix Music",
       "choices": [
         { "label": "Off", "set": { "CVars/gRemix/Option/T63": "0" } },
@@ -1645,7 +1525,7 @@
       "defaults": { "CVars/gRemix/Option/T68": "10" }
     },
     {
-      "id": "remix_sfx_volume",
+      "id": "remix_fgm_volume",
       "label": "SFX Volume",
       "help": "Sound effects volume, from 0 to 10.",
       "group": "Remix Music",
@@ -1696,7 +1576,7 @@
       "defaults": { "CVars/gRemix/Option/T64": "0" }
     },
     {
-      "id": "remix_music_title_at_match_start",
+      "id": "remix_show_music_title",
       "label": "Music Title at Match Start",
       "help": "Shows the song and game name at the start of a match.",
       "group": "Remix Music",
@@ -1707,7 +1587,7 @@
       "defaults": { "CVars/gRemix/Option/T67": "1" }
     },
     {
-      "id": "remix_salty_runback_preserves_song",
+      "id": "remix_preserve_salty_song",
       "label": "Salty Runback Preserves Song",
       "help": "A salty runback replays the previous random song instead of picking a new one.",
       "group": "Remix Music",
@@ -1732,7 +1612,7 @@
       "defaults": { "CVars/gRemix/Option/T365": "0" }
     },
     {
-      "id": "remix_stage_select_layout",
+      "id": "remix_sss_layout",
       "label": "Stage Select Layout",
       "help": "TOURNAMENT picks only tournament stages at random and sets their hazards by tournament rules.",
       "group": "Remix Stages",
@@ -1770,7 +1650,7 @@
       "defaults": { "CVars/gRemix/Option/T366": "0" }
     },
     {
-      "id": "remix_saffron_pokemon_rate",
+      "id": "remix_saffron_poke_rate",
       "label": "Saffron Pokemon Rate",
       "help": "How often Pokemon appear on Saffron City.",
       "group": "Remix Stages",
@@ -1784,7 +1664,7 @@
       "defaults": { "CVars/gRemix/Option/T367": "0" }
     },
     {
-      "id": "remix_pokemon_announcer",
+      "id": "remix_announcer_mode",
       "label": "Pokemon Announcer",
       "help": "Where the Pokemon announcer comments on the match.",
       "group": "Remix Stages",
@@ -1810,7 +1690,7 @@
       "defaults": { "CVars/gRemix/Option/T369": "0" }
     },
     {
-      "id": "remix_yoshi_s_island_cloud_anims",
+      "id": "remix_yi_clouds",
       "label": "Yoshi's Island Cloud Anims",
       "help": "Makes the clouds of Yoshi's Island animate by changing size.",
       "group": "Remix Stages",
