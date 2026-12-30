@@ -2,11 +2,13 @@ package com.jrickey.battleship;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -42,6 +44,8 @@ final class TouchLayoutEditor {
     }
 
     private static final int BAR_HEIGHT_DP = 36;
+    /** In dp, not sp: a large system font must not push OK out of the bar. */
+    private static final float BAR_TEXT_DP = 13f;
 
     private final Host host;
     private final TouchLayoutStore store;
@@ -63,7 +67,8 @@ final class TouchLayoutEditor {
         bar = buildBar(ctx);
         bar.setVisibility(View.GONE);
         root.addView(bar, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, BAR_HEIGHT_DP), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, BAR_HEIGHT_DP)));
+        moveBarTo(Gravity.BOTTOM);
     }
 
     boolean isEditing() {
@@ -80,6 +85,7 @@ final class TouchLayoutEditor {
         }
         host.releaseControls();
         draft = saved.copy();
+        moveBarTo(Gravity.BOTTOM);
         bar.setVisibility(View.VISIBLE);
         showDraft();
     }
@@ -104,6 +110,22 @@ final class TouchLayoutEditor {
         grabs.clear();
         bar.setVisibility(View.GONE);
         host.showLayout(saved);
+    }
+
+    /** Moves the bar to the other edge, so the player can reach the controls under it. */
+    private void switchBarEdge() {
+        boolean atBottom = (barParams().gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM;
+        moveBarTo(atBottom ? Gravity.TOP : Gravity.BOTTOM);
+    }
+
+    private void moveBarTo(int verticalGravity) {
+        FrameLayout.LayoutParams params = barParams();
+        params.gravity = verticalGravity | Gravity.CENTER_HORIZONTAL;
+        bar.setLayoutParams(params);
+    }
+
+    private FrameLayout.LayoutParams barParams() {
+        return (FrameLayout.LayoutParams) bar.getLayoutParams();
     }
 
     private void toggleExtraButtons() {
@@ -178,12 +200,16 @@ final class TouchLayoutEditor {
         row.setBackgroundColor(Color.argb(0xD0, 0x20, 0x20, 0x20));
         // Taps between the buttons must not grab the control under the bar.
         row.setClickable(true);
-        addText(ctx, row, "Drag the controls to move them").setTextColor(Color.LTGRAY);
+        addAction(ctx, row, "Move bar", this::switchBarEdge);
         extraButtonsToggle = addAction(ctx, row, "Extra buttons: OFF", this::toggleExtraButtons);
         addAction(ctx, row, "Reset", this::resetPositions);
         addAction(ctx, row, "Cancel", this::cancel);
         addAction(ctx, row, "OK", this::confirm);
-        return row;
+
+        HorizontalScrollView scroller = new HorizontalScrollView(ctx);
+        scroller.addView(row, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return scroller;
     }
 
     private static TextView addAction(Context ctx, LinearLayout row, String text, Runnable action) {
@@ -199,7 +225,7 @@ final class TouchLayoutEditor {
     private static TextView addText(Context ctx, LinearLayout row, String text) {
         TextView view = new TextView(ctx);
         view.setText(text);
-        view.setTextSize(13f);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_DIP, BAR_TEXT_DP);
         view.setSingleLine(true);
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(ctx, 10), 0, dp(ctx, 10), 0);

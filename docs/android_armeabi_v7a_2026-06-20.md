@@ -216,3 +216,18 @@ byte-for-byte unaffected.
   value. The gain was not measured.
 - If the target device's `ro.product.cpu.abilist` includes `arm64-v8a`, prefer
   the existing 64-bit port; it needs none of this.
+
+## Remix on ARM32 (2026-12-30)
+
+Run with the `armeabi-v7a` release APK on an Android 11 x86_64 emulator image, which translates 32-bit ARM code. The process
+ran as `app_process32`.
+
+- **Extraction:** the `.o2r` made by the 32-bit Torch has the same 5484 files, with the same checksums, as the desktop one.
+- **Fighters:** every Remix fighter id (0x1D to 0x60) in four-player matches with level 9 CPUs and items, about 25 s each.
+- **Stages:** Mario and Kirby CPUs on the 137 Remix stages that are not bonus stages, about 8 s each.
+- **Modes:** VS and 1P character select into a match, results, Training, Multi-Man, Remix 1P, All-Star, Bonus 3, one Break the
+  Targets and two Break the Platforms stages. Home-Run Contest was only opened up to its character select.
+- **Updater:** it looks for `BattleShip-Remix-android-armeabi-v7a.apk`.
+- **Result:** no crash that the 64-bit desktop build does not have. Bonus stages forced into a VS match crash on both.
+
+Not tested: a 32-bit phone, performance, long sessions, and installing an update.

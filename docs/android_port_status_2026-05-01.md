@@ -118,8 +118,8 @@ stick in the corner are the ones used before the editor.
 
 - **Activation:** port menu, Settings > Input Mappings > Edit Touch Layout. Android only. It closes the menu and opens edit
   mode over the game, which keeps running but gets no input from the controls.
-- **Edit mode:** drag any button, the menu button or the ring of the stick. The bar at the bottom has **Extra buttons**
-  (ON/OFF), **Reset** (default places of the layout on screen), **Cancel** and **OK**. Only OK saves. The Back key, and a
+- **Edit mode:** drag any button, the menu button or the ring of the stick. The bar has **Move bar** (to the top and
+  back, to reach the controls under it), **Extra buttons** (ON/OFF), **Reset** (default places of the layout on screen), **Cancel** and **OK**. Only OK saves. The Back key, and a
   physical controller that hides the controls, work as Cancel.
 - **Extra buttons:** off by default. They add L, a D-pad and a C-pad, with libultraship's default mapping: left shoulder,
   D-pad buttons and right stick. The pads accept diagonals (`PadDirection`).
@@ -128,8 +128,9 @@ stick in the corner are the ones used before the editor.
 - **Saved places:** `TouchLayoutStore` keeps them in the app's `touch_layout` preferences, as fractions of the free room, so
   a control stays on screen when the overlay or Touch Controls Size changes. The stick stays in the left half, the area
   that captures it.
-- **Default places:** `TouchControlSpec`. At the default places no two controls overlap in either layout, for the sizes
-  that `TouchControlsScale.effectivePercent` allows. Moved controls may overlap: the limit does not know about them.
+- **Default places:** `TouchControlSpec`. At the default places no two controls overlap in either layout on an
+  overlay of 602x314 dp or more, for the sizes that `TouchControlsScale.effectivePercent` allows. On a smaller window the
+  extra buttons can overlap. Moved controls may overlap: the limit does not know about them.
 - **Held controls:** opening the editor, or hiding the overlay, releases every control first, so none stays pressed.
 - **Threads:** the menu button sets a flag on the game thread (`port_touch_overlay_request_layout_edit`), and the overlay's
   poll takes it once the menu is closed.
@@ -137,8 +138,9 @@ stick in the corner are the ones used before the editor.
 - **Tests:** `tests/android/TouchLayoutTest.java` (plain Java, no device). On an Android 14 emulator, with
   the arm64 build: the default layout, turning the extra buttons on and off, moving A and the stick, OK, Cancel, Back,
   Reset and a restart; the D-pad and C-pad in the menus; L (taunt), Z (shield), R (grab) and C-up (jump) in a match; a
-  stick and an A button held while the menu opened; 50%, 100% and the largest size, and a 16:9 screen. Not tested on a
-  phone, and the ARM32 build was not run.
+  stick and an A button held while the menu opened; 50%, 100% and the largest size, and a 16:9 screen. With a 200% system font, on the
+  arm64 build and on the ARM32 one (Android 11): the whole bar, Move bar, the stick at the left edge, and a finger held on
+  the menu button while OK was tapped. Not tested on a phone.
 
 ### ROM extraction architecture
 

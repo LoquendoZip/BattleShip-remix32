@@ -592,7 +592,12 @@ public final class TouchOverlay {
     /** Menu-toggle button — single press → push F1 to SDL. No label. */
     private static void addMenuButton(FrameLayout layer, TouchControlSpec spec, int drawableRes) {
         TouchControl control = buildButton(layer, spec, /*label*/ null, drawableRes);
-        control.setReleaseAction(() -> setPressedVisuals(control.view(), false));
+        // A press that the editor or the menu took over must not open the menu when the finger is lifted.
+        boolean[] pressStarted = {false};
+        control.setReleaseAction(() -> {
+            pressStarted[0] = false;
+            setPressedVisuals(control.view(), false);
+        });
         control.view().setOnTouchListener((view, ev) -> {
             if (isEditingLayout()) {
                 return sEditor.onControlTouch(control, ev);
@@ -600,13 +605,15 @@ public final class TouchOverlay {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                 case MotionEvent.ACTION_POINTER_DOWN:
+                    pressStarted[0] = true;
                     setPressedVisuals(view, true);
                     return true;
                 case MotionEvent.ACTION_UP:
-                    if (MenuInputPolicy.isPointInside(ev.getX(), ev.getY(),
+                    if (pressStarted[0] && MenuInputPolicy.isPointInside(ev.getX(), ev.getY(),
                             view.getWidth(), view.getHeight())) {
                         toggleMenu();
                     }
+                    pressStarted[0] = false;
                     setPressedVisuals(view, false);
                     return true;
                 case MotionEvent.ACTION_POINTER_UP:

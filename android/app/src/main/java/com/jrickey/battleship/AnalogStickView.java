@@ -10,8 +10,8 @@ import android.view.View;
 /**
  * Fixed-anchor virtual analog stick. The ring stays in the bottom-left corner of
  * its hosting region, at a distance that follows the size of the controls, or
- * where the player moved it in the layout editor; touch delta from that anchor sets SDL_CONTROLLER_AXIS_LEFTX/Y. On release, the axes
- * return to centered.
+ * where the player moved it in the layout editor; touch delta from that anchor
+ * sets SDL_CONTROLLER_AXIS_LEFTX/Y. On release, the axes return to centered.
  */
 public final class AnalogStickView extends View implements MovableControl {
 
@@ -63,24 +63,25 @@ public final class AnalogStickView extends View implements MovableControl {
         return LAYOUT_KEY;
     }
 
+    /** The movable area ends at the drag distance, not at the ring, so full tilt fits on screen in every direction. */
     @Override
     public float leftPx() {
-        return mAnchorX - mRingPx;
+        return mAnchorX - mDeflectionPx;
     }
 
     @Override
     public float topPx() {
-        return mAnchorY - mRingPx;
+        return mAnchorY - mDeflectionPx;
     }
 
     @Override
     public int freeWidthPx() {
-        return getWidth() - 2 * mRingPx;
+        return getWidth() - 2 * mDeflectionPx;
     }
 
     @Override
     public int freeHeightPx() {
-        return getHeight() - 2 * mRingPx;
+        return getHeight() - 2 * mDeflectionPx;
     }
 
     @Override
@@ -205,8 +206,8 @@ public final class AnalogStickView extends View implements MovableControl {
             return;
         }
         if (mMovedTo != null) {
-            mAnchorX = mRingPx + mMovedTo.leftPx(freeWidthPx());
-            mAnchorY = mRingPx + mMovedTo.topPx(freeHeightPx());
+            mAnchorX = mDeflectionPx + mMovedTo.leftPx(freeWidthPx());
+            mAnchorY = mDeflectionPx + mMovedTo.topPx(freeHeightPx());
         } else {
             float density = getResources().getDisplayMetrics().density;
             mAnchorX = TouchControlsScale.stickCenterMarginPx(w, mScalePercent, density);

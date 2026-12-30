@@ -118,7 +118,7 @@ These packages **embed `BattleShip-Remix.o2r`**, which is derived from the ROM. 
 not carry the `.o2r`: it is extracted from the user's ROM on first run, as `scripts/package-macos.sh`, `scripts/package-linux.sh` and
 `scripts/package-windows.ps1` do for every version. The fork's releases come from `.github/workflows/release-remix.yml`: a `v*` tag builds the
 macOS `.dmg` (ad-hoc signed, not notarized) and `BattleShip-Remix-macos.zip` (the `.app` zipped with `ditto`, which the macOS updater downloads), the Linux AppImage, the Windows zip, the Switch SD-card zip (without `.o2r`; the Switch updater downloads this zip),
-the Android arm64 APK and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
+the Android APKs (arm64 and armeabi-v7a) and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
 body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (`AGENTS.md`, "Releases"). The Remix build's updater reads
 `lucasliet/BattleShip-remix` releases (`port/enhancements/Updater.cpp`). The inherited upstream workflows (`release.yml`, `build*.yml`) are disabled in the fork.
 
@@ -438,8 +438,9 @@ Debug builds add `.debug` to the package id. The app asks for the ROM on the fir
 `AssetExtractor.haveExtractedRom` asks for the ROM again when the recipe changes. Per-version resources (launcher icon)
 live in `android/app/src/<version>/res`.
 
-ABIs: arm64-v8a is tested on a Samsung S25. armeabi-v7a compiles but is not tested (no 32-bit device; the Remix C was
-written for LP64), so releases ship arm64 only. There is no x86/x86_64 build (the coroutine backend has no x86 swap).
+ABIs: arm64-v8a is tested on a Samsung S25. armeabi-v7a is tested only on an Android 11
+emulator that translates 32-bit ARM (`docs/android_armeabi_v7a_2026-06-20.md`), not on a phone. Releases ship one APK for
+each. There is no x86/x86_64 build (the coroutine backend has no x86 swap).
 Release signing reads `SSB64_RELEASE_KEYSTORE*` from the environment (repository secrets in CI); without them the APK is
 debug-signed.
 
