@@ -3,6 +3,8 @@
 - **Movable touch controls on Android.** **Settings > Input Mappings > Edit Touch Layout** lets you drag the on-screen
   buttons and the stick. Turn on **Extra buttons** there to add L, a D-pad and a C-pad. Nothing changes until you tap OK, and
   turning the extra buttons off brings your previous layout back. Thanks to LoquendoZip, who started it (PR #39).
+- **32-bit Android phones.** A second APK, `BattleShip-Remix-android-armeabi-v7a.apk`, runs on phones that cannot install the arm64 one.
+  It starts at a lower internal resolution, which you can raise in **Settings > Graphics**.
 
 Nothing changed in the asset pipeline: on the Switch, keep the `BattleShip-Remix.o2r` and `.recipe` you already have.
 The bare `BattleShip-Remix.nro` is no longer published. Switch builds up to `v2.0.1-port.9` cannot update from inside the
@@ -28,9 +30,9 @@ opening an installed game). Both files must come from a desktop build of the sam
 refuses to start if the `.recipe` is missing or does not match, and the error screen shows both recipes. When a release
 changes the asset pipeline, copy the newly extracted `.o2r` and `.recipe` again.
 
-**Android (arm64):** install `BattleShip-Remix-android.apk` (allow installs from unknown sources), open it and pick the
+**Android:** install `BattleShip-Remix-android.apk`, or `BattleShip-Remix-android-armeabi-v7a.apk` on a 32-bit phone (allow installs from unknown sources), open it and pick the
 Smash Remix 2.0.1 ROM; it extracts `BattleShip-Remix.o2r` on the phone. It installs next to the vanilla BattleShip app.
-32-bit Android (armeabi-v7a) is not shipped yet.
+The arm64 APK does not install on a 32-bit phone; on any other phone use it, because it is faster.
 
 **PlayStation 5 (homebrew):** needs a jailbroken PS5 with ShadowMountPlus. Unzip
 `BattleShip-Remix-ps5-PPSA99264.zip` to `/data/homebrew/` (or the same folder on an external drive), so the game sits
@@ -49,6 +51,7 @@ system).
 | `BattleShip-Remix-windows-x64.zip` | Windows x64 |
 | `BattleShip-Remix-switch.zip` | Nintendo Switch homebrew (`.nro`, `f3d.o2r`, `config.yml`, the fonts in `assets/custom/fonts/`) |
 | `BattleShip-Remix-android.apk` | Android arm64-v8a, Android 7+ |
+| `BattleShip-Remix-android-armeabi-v7a.apk` | 32-bit Android (armeabi-v7a), Android 7+ |
 | `BattleShip-Remix-ps5-PPSA99264.zip` | PlayStation 5 homebrew title folder (`PPSA99264/`) |
 | `SHA256SUMS.txt` | Checksums |
 

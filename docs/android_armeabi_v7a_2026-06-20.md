@@ -118,8 +118,8 @@ so the NDK can't be fetched there). `arm64-v8a` keeps the historical
 `-Pssb64.abis=<abi>`, so the release path itself is the authoritative
 real-toolchain check for the per-ABI dependency build.
 
-`.github/workflows/android-abi.yml` builds only the Remix APK for `armeabi-v7a`. It runs by hand and keeps the APK as an
-artifact for 14 days.
+`release-remix.yml` does the same for the Remix: `BattleShip-Remix-android.apk` is arm64-v8a and
+`BattleShip-Remix-android-armeabi-v7a.apk` is the 32-bit one. The updater downloads the APK of the ABI that is running.
 
 ### Emulator
 
