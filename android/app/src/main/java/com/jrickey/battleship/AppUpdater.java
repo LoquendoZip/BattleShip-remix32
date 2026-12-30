@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
+import android.os.Process;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -28,7 +29,9 @@ public final class AppUpdater {
     private static final String TAG = "ssb64.updater";
     private static final String LATEST_RELEASE_URL =
         "https://api.github.com/repos/lucasliet/BattleShip-remix/releases/latest";
-    private static final String APK_ASSET_NAME = "BattleShip-Remix-android.apk";
+    /** APK names of release-remix.yml, one per ABI. */
+    private static final String ARM64_APK_NAME = "BattleShip-Remix-android.apk";
+    private static final String ARM32_APK_NAME = "BattleShip-Remix-android-armeabi-v7a.apk";
     private static final String DOWNLOAD_URL_PREFIX = "https://github.com/";
     private static final int CONNECT_TIMEOUT_MS = 5000;
     private static final int READ_TIMEOUT_MS = 15000;
@@ -110,10 +113,16 @@ public final class AppUpdater {
         }
     }
 
+    /** The APK of the ABI that runs now: a 32-bit phone cannot install the arm64 one. */
+    private static String apkAssetName() {
+        return Process.is64Bit() ? ARM64_APK_NAME : ARM32_APK_NAME;
+    }
+
     private static Release findApkAsset(String tag, JSONArray assets) throws JSONException {
+        String apkName = apkAssetName();
         for (int i = 0; i < assets.length(); i++) {
             JSONObject asset = assets.getJSONObject(i);
-            if (!APK_ASSET_NAME.equals(asset.optString("name"))) {
+            if (!apkName.equals(asset.optString("name"))) {
                 continue;
             }
             String url = asset.getString("browser_download_url");
@@ -123,7 +132,7 @@ public final class AppUpdater {
             }
             return new Release(tag, url, asset.optLong("size", -1));
         }
-        Log.i(TAG, "Release " + tag + " has no " + APK_ASSET_NAME);
+        Log.i(TAG, "Release " + tag + " has no " + apkName);
         return null;
     }
 

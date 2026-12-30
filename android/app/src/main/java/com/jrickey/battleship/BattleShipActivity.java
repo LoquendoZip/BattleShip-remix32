@@ -79,7 +79,8 @@ public class BattleShipActivity extends SDLActivity {
      * control (virtual overlay hidden), or closes an already-open menu; while
      * virtual touch controls are active and the menu is closed, Back is
      * consumed silently so edge-swipe gestures cannot pop up the menu (the
-     * on-screen hamburger opens it instead). Fallback Back events synthesized
+     * on-screen hamburger opens it instead). While the touch layout editor is
+     * open, Back leaves it without saving. Fallback Back events synthesized
      * from unhandled gamepad buttons are ignored.
      */
     @Override
@@ -109,6 +110,9 @@ public class BattleShipActivity extends SDLActivity {
         }
 
         if (isMenuKey) {
+            if (isInitialDown && menuKey == MenuInputPolicy.MenuKey.BACK && TouchOverlay.cancelLayoutEdit()) {
+                return true;
+            }
             if (isInitialDown) {
                 boolean virtualControlsActive = TouchOverlay.areVirtualControlsActive();
                 boolean menuVisible = TouchOverlay.isMenuVisibleSafe();

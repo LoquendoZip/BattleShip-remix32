@@ -3,8 +3,9 @@
  *
  * Every toggle is a `Menu.entry` node of the Remix image (value, range, string table and title) and has four profile
  * defaults (Community, Tournament, Netplay, Japanese) in `Toggles.profile_defaults_*`. The registry is built from that
- * image; a value is stored as the CVar `gRemix.Toggle.<index>` (so the port menu edits it and it persists) and can be
- * overridden for a run with SSB64_REMIX_TOGGLES.
+ * image; a value is stored as the CVar `gRemix.Option.T<index>` (so the port menu edits it and it persists) and can be
+ * overridden for a run with SSB64_REMIX_TOGGLES. The letter matters: Config::Save writes a block of all-number keys as a JSON
+ * array, and a launcher that edits the settings file (recomplauncher.json) replaces an array it writes into, losing the rest.
  */
 
 #ifndef PORT_REMIX_REMIX_TOGGLES_H

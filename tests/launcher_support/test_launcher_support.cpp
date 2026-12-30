@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "launcher_support.h"
+#include "test_save_import.h"
 
 namespace fs = std::filesystem;
 using namespace ssb64;
@@ -148,6 +149,7 @@ int main() {
     testGameWithoutValueIsRefused();
     testRomIsAcceptedInEveryByteOrder();
     testWrongRomIsExplained();
+    s_failures += runSaveImportTests();
     if (s_failures != 0) {
         std::cerr << s_failures << " check(s) failed\n";
         return 1;

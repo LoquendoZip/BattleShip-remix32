@@ -20,7 +20,7 @@ What the port covers:
 
 The few places where the port deliberately behaves differently from the assembly are listed in [`docs/remix/deviations.md`](docs/remix/deviations.md). The Remix screens are authored for 4:3: the optional Widescreen setting only widens battle scenes, and menus stretch.
 
-[Releases](https://github.com/lucasliet/BattleShip-remix/releases) ship **macOS (Apple Silicon, .dmg and .zip)**, **Linux (x86_64 AppImage)**, **Windows (x64 .zip)**, **Nintendo Switch (homebrew .zip with the .nro)**, **Android (arm64 .apk)** and **PlayStation 5 (homebrew title folder)** packages, and the built-in updater of every platform installs from the package of its platform (on macOS the in-game update uses the .zip, the .dmg is for the first install). On Windows the updater only announces a new release and opens its page: download the zip and extract it into the game folder, replacing the old files. The vanilla BattleShip build (US Super Smash Bros.) still compiles from the same tree with `-DSSB64_VERSION=us`.
+[Releases](https://github.com/lucasliet/BattleShip-remix/releases) ship **macOS (Apple Silicon, .dmg and .zip)**, **Linux (x86_64 AppImage)**, **Windows (x64 .zip)**, **Nintendo Switch (homebrew .zip with the .nro)**, **Android (arm64 and 32-bit ARM .apk)** and **PlayStation 5 (homebrew title folder)** packages, and the built-in updater of every platform installs from the package of its platform (on macOS the in-game update uses the .zip, the .dmg is for the first install). On Windows the updater only announces a new release and opens its page: download the zip and extract it into the game folder, replacing the old files. The vanilla BattleShip build (US Super Smash Bros.) still compiles from the same tree with `-DSSB64_VERSION=us`.
 
 ## No copyrighted assets are included in this repository
 
@@ -97,7 +97,7 @@ Everything below comes from BattleShip and is toggleable in-game from the ESC me
 - **Disable Stage Hazards**
 - **Hitbox view** — visualize hitboxes / hurtboxes / collision
 - **Boot straight to the VS character-select screen**, **Skip Results Screen**, **Force CPU Level 9**
-- **Unlocks** — unlock everything, or individual characters (Captain Falcon, Jigglypuff, Luigi, Ness) and features (Mushroom Kingdom, Item Switch menu, Sound Test)
+- **Everything unlocked from the start**, as in Smash Remix
 
 ### Audio
 
@@ -135,10 +135,15 @@ Everything below comes from BattleShip and is toggleable in-game from the ESC me
 game data and starts the game. The save, settings, logs and `mods/` then stay in the launcher's folder for the game
 (`recompdata`), and the launcher installs the updates instead of the game.
 
-A copy played in the launcher before this support kept its files elsewhere, and they are not moved for you. To bring them,
-close the game and copy `ssb64_save.bin`, `BattleShip.cfg.json` and `mods/` into `recompdata`. They are in the game's
-folder on Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/`
-on macOS.
+The game's page in the launcher also has the most used options of the game's menu. Close the game before changing them there.
+
+A copy played in a launcher before this support kept its files elsewhere. The first time the launcher's folder has no save
+and the game finds an older one, it asks whether to import that save and its settings. **Settings > General > Import Older
+Save** in the game's menu does it later. The older files are never changed, and the ones an import replaces are kept as
+`.before-import` files.
+
+Mods are not imported: close the game and copy `mods/` into `recompdata`. The older files are in the game's folder on
+Windows, in `~/.local/share/BattleShip-Remix/` on Linux and in `~/Library/Application Support/BattleShip-Remix/` on macOS.
 
 Other launchers and scripts can use `--game=<path of the ROM>`, and `--prepare` to extract the game data without a window.
 

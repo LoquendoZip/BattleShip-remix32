@@ -18,6 +18,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,6 +40,10 @@ import java.util.List;
  *                                                        [B]    [A]
  *                                                            [Start]
  *
+ * This is the default layout. The layout editor ({@link TouchLayoutEditor}, opened
+ * from the port menu) moves the controls and can add L, a D-pad and a C-pad.
+ * {@link TouchControlSpec} has the default places.
+ *
  * Mappings (match libultraship's N64-to-SDL defaults in
  * ControllerDefaultMappings.cpp):
  *
@@ -47,6 +52,9 @@ import java.util.List;
  *     Start = SDL_CONTROLLER_BUTTON_START
  *     Z     = SDL_CONTROLLER_AXIS_TRIGGERLEFT  (full positive, axis-mapped — Z is a digital button on real N64, but LUS maps it from a controller trigger axis)
  *     R     = SDL_CONTROLLER_AXIS_TRIGGERRIGHT (full positive — same story)
+ *     L     = SDL_CONTROLLER_BUTTON_LEFTSHOULDER
+ *     D-pad = SDL_CONTROLLER_BUTTON_DPAD_*
+ *     C-pad = SDL_CONTROLLER_AXIS_RIGHTX/RIGHTY
  *     Menu  = SDL_KEYDOWN F1 (matches Gui.cpp's TOGGLE_BTN)
  *
  * LUS's SDLButtonToAnyMapping picks the virtual gamepad up via the
@@ -66,6 +74,8 @@ public final class TouchOverlay {
     public static native boolean isMenuVisible();
     /** Size of the controls chosen in the port menu, in percent. */
     public static native int getControlsScalePercent();
+    /** Did the player ask for the layout editor in the port menu? Reading it clears the request. */
+    public static native boolean takeLayoutEditRequest();
 
     /** Trigger-axis convention shared by C++ + Java.
      *
@@ -87,8 +97,15 @@ public final class TouchOverlay {
     public static final int SDL_CONTROLLER_BUTTON_A             = 0;
     public static final int SDL_CONTROLLER_BUTTON_B             = 1;
     public static final int SDL_CONTROLLER_BUTTON_START         = 6;
+    public static final int SDL_CONTROLLER_BUTTON_LEFTSHOULDER  = 9;
+    public static final int SDL_CONTROLLER_BUTTON_DPAD_UP       = 11;
+    public static final int SDL_CONTROLLER_BUTTON_DPAD_DOWN     = 12;
+    public static final int SDL_CONTROLLER_BUTTON_DPAD_LEFT     = 13;
+    public static final int SDL_CONTROLLER_BUTTON_DPAD_RIGHT    = 14;
 
     /** SDL_GameControllerAxis mirrors. Triggers go 0..32767. */
+    public static final int SDL_CONTROLLER_AXIS_RIGHTX          = 2;
+    public static final int SDL_CONTROLLER_AXIS_RIGHTY          = 3;
     public static final int SDL_CONTROLLER_AXIS_TRIGGERLEFT     = 4;
     public static final int SDL_CONTROLLER_AXIS_TRIGGERRIGHT    = 5;
 
@@ -104,13 +121,11 @@ public final class TouchOverlay {
     private static Handler sUiHandler;
     private static Runnable sMenuPoller;
 
-    /** Receives the size of the controls in percent whenever it changes. */
-    private interface ScaleListener {
-        void onScaleChanged(int percent);
-    }
-
-    /** Every resizable control of the installed overlay, and the size they have now. */
-    private static final List<ScaleListener> sScaleListeners = new ArrayList<>();
+    /** Every control of the installed overlay, and the size they have now. */
+    private static final List<MovableControl> sControls = new ArrayList<>();
+    private static TouchLayoutEditor sEditor;
+    /** Physical controllers paired now. Counted when an input device changes, not on every poll. */
+    private static int sGamepadCount;
     private static int sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
 
     /** Tear down listeners/pollers registered by install(). Call from the
@@ -126,7 +141,8 @@ public final class TouchOverlay {
         }
         sUiHandler = null;
         sMenuPoller = null;
-        sScaleListeners.clear();
+        sControls.clear();
+        sEditor = null;
     }
 
     /**
@@ -136,7 +152,8 @@ public final class TouchOverlay {
      */
     public static void install(Activity activity) {
         FrameLayout root = new FrameLayout(activity);
-        sScaleListeners.clear();
+        sControls.clear();
+        sGamepadCount = countGamepads();
         sAppliedScalePercent = TouchControlsScale.DEFAULT_PERCENT;
 
         // Two sibling layers under `root`, so we can show/hide them
@@ -162,7 +179,8 @@ public final class TouchOverlay {
 
         // Left half of gameplayLayer: analog stick capture region.
         AnalogStickView stick = new AnalogStickView(activity);
-        sScaleListeners.add(stick::setScalePercent);
+        sControls.add(stick);
+        stick.setOnTouchListener((view, ev) -> isEditingLayout() && sEditor.onControlTouch(stick, ev));
         stick.setLayoutParams(new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT));
@@ -188,38 +206,29 @@ public final class TouchOverlay {
                     lp.width = half;
                     stickHost.setLayoutParams(lp);
                 }
+                boolean resized = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop;
+                if (resized) {
+                    // Posted because a layout request made during a layout pass can be dropped.
+                    gameplayLayer.post(TouchOverlay::placeControls);
+                }
                 updateSystemGestureExclusion(gameplayLayer);
             });
 
-        // ── Face cluster (right thumb) ──────────────────────────────────
-        addBtnButton(activity, gameplayLayer, "A",     SDL_CONTROLLER_BUTTON_A,
-                     R.drawable.btn_n64_a, 120,
-                     Gravity.BOTTOM | Gravity.END,    24,  60);
-        addBtnButton(activity, gameplayLayer, "B",     SDL_CONTROLLER_BUTTON_B,
-                     R.drawable.btn_n64_b, TouchControlsScale.B_DIAMETER_DP,
-                     Gravity.BOTTOM | Gravity.END,
-                     TouchControlsScale.B_MARGIN_END_DP, TouchControlsScale.B_MARGIN_BOTTOM_DP);
-
-        // Start at bottom-center — well away from A to avoid mistaps.
-        addBtnButton(activity, gameplayLayer, "Start", SDL_CONTROLLER_BUTTON_START,
-                     R.drawable.btn_n64_start, TouchControlsScale.START_DIAMETER_DP,
-                     Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 24);
-
-        // ── Shoulder/trigger row (top-right corner) ─────────────────────
+        addBtnButton(gameplayLayer, TouchControlSpec.A, R.drawable.btn_n64_a, SDL_CONTROLLER_BUTTON_A);
+        addBtnButton(gameplayLayer, TouchControlSpec.B, R.drawable.btn_n64_b, SDL_CONTROLLER_BUTTON_B);
+        addBtnButton(gameplayLayer, TouchControlSpec.START, R.drawable.btn_n64_start, SDL_CONTROLLER_BUTTON_START);
         // Z and R map to trigger axes; see setTrigger() helper for the
         // raw-value convention.
-        addAxisButton(activity, gameplayLayer, "Z",
-                      SDL_CONTROLLER_AXIS_TRIGGERLEFT,
-                      R.drawable.btn_n64_z, TouchControlsScale.SHOULDER_DIAMETER_DP,
-                      Gravity.TOP | Gravity.END,   130, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
-        addAxisButton(activity, gameplayLayer, "R",
-                      SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
-                      R.drawable.btn_n64_r, TouchControlsScale.SHOULDER_DIAMETER_DP,
-                      Gravity.TOP | Gravity.END,    24, TouchControlsScale.SHOULDER_MARGIN_TOP_DP);
+        addAxisButton(gameplayLayer, TouchControlSpec.Z, R.drawable.btn_n64_z, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
+        addAxisButton(gameplayLayer, TouchControlSpec.R, R.drawable.btn_n64_r, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+        addBtnButton(gameplayLayer, TouchControlSpec.L, R.drawable.btn_n64_r, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        addPad(gameplayLayer, TouchControlSpec.D_PAD, Color.argb(0xCD, 0x5A, 0x5A, 0x5A), "",
+               TouchOverlay::setDPadDirection);
+        addPad(gameplayLayer, TouchControlSpec.C_PAD, Color.argb(0xCD, 0xE6, 0xB4, 0x1E), "C",
+               TouchOverlay::setCPadDirection);
 
-        // ── Menu (top-left corner) — lives in its own layer. ────────────
-        addMenuButton(activity, menuLayer, R.drawable.btn_n64_menu, 70,
-                      Gravity.TOP | Gravity.START, 24, 24);
+        // The menu button lives in its own layer.
+        addMenuButton(menuLayer, TouchControlSpec.MENU, R.drawable.btn_n64_menu);
 
         root.addView(gameplayLayer, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -227,6 +236,12 @@ public final class TouchOverlay {
         root.addView(menuLayer, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT));
+
+        sEditor = new TouchLayoutEditor(activity, root, new TouchLayoutStore(activity), new TouchLayoutEditor.Host() {
+            @Override public void showLayout(TouchLayout layout) { placeControls(); }
+            @Override public void releaseControls()              { TouchOverlay.releaseControls(); }
+            @Override public int scalePercent()                  { return sAppliedScalePercent; }
+        });
 
         activity.addContentView(root,
             new ViewGroup.LayoutParams(
@@ -280,14 +295,72 @@ public final class TouchOverlay {
             return;
         }
         sAppliedScalePercent = percent;
-        for (ScaleListener listener : sScaleListeners) {
-            listener.onScaleChanged(percent);
-        }
+        placeControls();
         Log.i(TAG, "touch controls size: " + percent + "%");
     }
 
+    /** Puts every control where the current layout and size want it. */
+    private static void placeControls() {
+        if (sEditor == null) {
+            return;
+        }
+        for (MovableControl control : sControls) {
+            control.place(sEditor.currentLayout(), sAppliedScalePercent);
+        }
+    }
+
+    private static void releaseControls() {
+        for (MovableControl control : sControls) {
+            control.release();
+        }
+    }
+
+    static boolean isEditingLayout() {
+        return sEditor != null && sEditor.isEditing();
+    }
+
+    /**
+     * Leaves the layout editor without saving.
+     *
+     * @return whether the editor was open
+     */
+    static boolean cancelLayoutEdit() {
+        if (!isEditingLayout()) {
+            return false;
+        }
+        sEditor.cancel();
+        return true;
+    }
+
+    /** Opens the layout editor when the port menu asked for it, and closes it when the controls get hidden. */
+    private static void refreshLayoutEditor(View gameplayLayer) {
+        if (isEditingLayout()) {
+            if (gameplayLayer.getVisibility() != View.VISIBLE) {
+                sEditor.cancel();
+            }
+            return;
+        }
+        if (isMenuVisibleSafe() || !takeLayoutEditRequestSafe()) {
+            return;
+        }
+        if (!areVirtualControlsActive()) {
+            Toast.makeText(gameplayLayer.getContext(), "Disconnect the controller to edit the touch controls.",
+                           Toast.LENGTH_LONG).show();
+            return;
+        }
+        sEditor.begin();
+    }
+
+    private static boolean takeLayoutEditRequestSafe() {
+        try {
+            return takeLayoutEditRequest();
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
     static boolean areVirtualControlsActive() {
-        return countGamepads() == 0;
+        return sGamepadCount == 0;
     }
 
     private static void updateSystemGestureExclusion(View gameplayLayer) {
@@ -316,6 +389,9 @@ public final class TouchOverlay {
         gameplayLayer.setVisibility(vis);
         menuLayer.setVisibility(vis);
         if (changed) {
+            if (vis != View.VISIBLE) {
+                releaseControls();
+            }
             updateSystemGestureExclusion(gameplayLayer);
         }
     }
@@ -335,6 +411,7 @@ public final class TouchOverlay {
             @Override public void run() {
                 refreshControlsScale(root);
                 refreshOverlayVisibility(gameplayLayer, menuLayer);
+                refreshLayoutEditor(gameplayLayer);
                 ui.postDelayed(this, 100);
             }
         };
@@ -375,6 +452,7 @@ public final class TouchOverlay {
 
         Runnable refresh = () -> {
             int count = countGamepads();
+            sGamepadCount = count;
             Log.i(TAG, "controller-watch: gamepads=" + count
                      + " overlay=" + (count > 0 ? "hidden" : "shown"));
             refreshOverlayVisibility(gameplayLayer, menuLayer);
@@ -416,84 +494,126 @@ public final class TouchOverlay {
         return count;
     }
 
-    // ── Button factories ────────────────────────────────────────────────
-    //
-    // Three variants share the same layout + press-feedback path; only
-    // the touch handler differs (button / axis / menu-toggle).
+    // ── Control factories ───────────────────────────────────────────────
 
-    /** Plain SDL button — DOWN sets, UP clears. */
-    private static void addBtnButton(Context ctx, FrameLayout root,
-                                     String label, int sdlButton,
-                                     int drawableRes, int diameterDp,
-                                     int gravity,
-                                     int marginEndDp, int marginVerticalDp) {
-        View v = buildButton(ctx, root, label, drawableRes, diameterDp,
-                             gravity, marginEndDp, marginVerticalDp);
-        v.setOnTouchListener((view, ev) -> {
+    /** Receives the press and the release of a button. */
+    private interface PressListener {
+        void onPressed(boolean pressed);
+    }
+
+    /** Follows the finger that pressed a button, so another finger cannot release it. */
+    private static final class PressTracker {
+        private static final int NO_POINTER = -1;
+        private final View view;
+        private final PressListener listener;
+        private int activePointerId = NO_POINTER;
+
+        PressTracker(View view, PressListener listener) {
+            this.view = view;
+            this.listener = listener;
+        }
+
+        boolean onTouch(MotionEvent ev) {
+            int pointerId = ev.getPointerId(ev.getActionIndex());
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    setButton(sdlButton, true);
-                    setPressedVisuals(view, true);
+                    if (activePointerId == NO_POINTER) {
+                        activePointerId = pointerId;
+                        listener.onPressed(true);
+                        setPressedVisuals(view, true);
+                    }
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_POINTER_UP:
+                    if (pointerId == activePointerId) {
+                        release();
+                    }
+                    return true;
                 case MotionEvent.ACTION_CANCEL:
-                    setButton(sdlButton, false);
-                    setPressedVisuals(view, false);
+                    release();
                     return true;
                 default:
                     return false;
             }
-        });
+        }
+
+        void release() {
+            if (activePointerId == NO_POINTER) {
+                return;
+            }
+            activePointerId = NO_POINTER;
+            listener.onPressed(false);
+            setPressedVisuals(view, false);
+        }
+    }
+
+    /** Plain SDL button — DOWN sets, UP clears. */
+    private static void addBtnButton(FrameLayout layer, TouchControlSpec spec, int drawableRes, int sdlButton) {
+        addPressButton(layer, spec, drawableRes, pressed -> setButton(sdlButton, pressed));
     }
 
     /** Trigger-axis button. Press/release routes through {@link #setTrigger}
      *  so the half-range vs full-range axis convention lives in one place. */
-    private static void addAxisButton(Context ctx, FrameLayout root,
-                                      String label, int sdlAxis,
-                                      int drawableRes, int diameterDp,
-                                      int gravity,
-                                      int marginEndDp, int marginVerticalDp) {
-        View v = buildButton(ctx, root, label, drawableRes, diameterDp,
-                             gravity, marginEndDp, marginVerticalDp);
-        v.setOnTouchListener((view, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    setTrigger(sdlAxis, true);
-                    setPressedVisuals(view, true);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_POINTER_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    setTrigger(sdlAxis, false);
-                    setPressedVisuals(view, false);
-                    return true;
-                default:
-                    return false;
-            }
-        });
+    private static void addAxisButton(FrameLayout layer, TouchControlSpec spec, int drawableRes, int sdlAxis) {
+        addPressButton(layer, spec, drawableRes, pressed -> setTrigger(sdlAxis, pressed));
+    }
+
+    private static void addPressButton(FrameLayout layer, TouchControlSpec spec, int drawableRes,
+                                       PressListener listener) {
+        TouchControl control = buildButton(layer, spec, spec.key, drawableRes);
+        PressTracker tracker = new PressTracker(control.view(), listener);
+        control.setReleaseAction(tracker::release);
+        control.view().setOnTouchListener((view, ev) ->
+            isEditingLayout() ? sEditor.onControlTouch(control, ev) : tracker.onTouch(ev));
+    }
+
+    private static void addPad(FrameLayout layer, TouchControlSpec spec, int color, String label,
+                               DirectionalPadView.DirectionListener listener) {
+        DirectionalPadView pad = new DirectionalPadView(layer.getContext(), color, label, listener);
+        TouchControl control = addControl(layer, new TouchControl(spec, pad, null, 0f));
+        control.setReleaseAction(pad::release);
+        pad.setOnTouchListener((view, ev) -> isEditingLayout() && sEditor.onControlTouch(control, ev));
+    }
+
+    private static void setDPadDirection(int x, int y) {
+        setButton(SDL_CONTROLLER_BUTTON_DPAD_LEFT,  x < 0);
+        setButton(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, x > 0);
+        setButton(SDL_CONTROLLER_BUTTON_DPAD_UP,    y < 0);
+        setButton(SDL_CONTROLLER_BUTTON_DPAD_DOWN,  y > 0);
+    }
+
+    /** LUS maps each direction of the right stick to a C button. */
+    private static void setCPadDirection(int x, int y) {
+        setAxis(SDL_CONTROLLER_AXIS_RIGHTX, x * 32767);
+        setAxis(SDL_CONTROLLER_AXIS_RIGHTY, y * 32767);
     }
 
     /** Menu-toggle button — single press → push F1 to SDL. No label. */
-    private static void addMenuButton(Context ctx, FrameLayout root,
-                                      int drawableRes, int diameterDp,
-                                      int gravity,
-                                      int marginEndDp, int marginVerticalDp) {
-        View v = buildButton(ctx, root, /*label*/ null, drawableRes,
-                             diameterDp, gravity, marginEndDp, marginVerticalDp);
-        v.setOnTouchListener((view, ev) -> {
+    private static void addMenuButton(FrameLayout layer, TouchControlSpec spec, int drawableRes) {
+        TouchControl control = buildButton(layer, spec, /*label*/ null, drawableRes);
+        // A press that the editor or the menu took over must not open the menu when the finger is lifted.
+        boolean[] pressStarted = {false};
+        control.setReleaseAction(() -> {
+            pressStarted[0] = false;
+            setPressedVisuals(control.view(), false);
+        });
+        control.view().setOnTouchListener((view, ev) -> {
+            if (isEditingLayout()) {
+                return sEditor.onControlTouch(control, ev);
+            }
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                 case MotionEvent.ACTION_POINTER_DOWN:
+                    pressStarted[0] = true;
                     setPressedVisuals(view, true);
                     return true;
                 case MotionEvent.ACTION_UP:
-                    if (MenuInputPolicy.isPointInside(ev.getX(), ev.getY(),
+                    if (pressStarted[0] && MenuInputPolicy.isPointInside(ev.getX(), ev.getY(),
                             view.getWidth(), view.getHeight())) {
                         toggleMenu();
                     }
+                    pressStarted[0] = false;
                     setPressedVisuals(view, false);
                     return true;
                 case MotionEvent.ACTION_POINTER_UP:
@@ -509,88 +629,46 @@ public final class TouchOverlay {
     /**
      * Build the visual: an ImageView with the N64-styled vector drawable
      * as background, optionally overlaid by a TextView with the label.
-     * Returns the touch target (the outermost view).
+     * {@link TouchControl#place} gives it its size and place.
      *
-     * For sub-1-char labels we use a single ImageView (label-less / icon
-     * baked into the vector). For multi-char labels we wrap ImageView +
-     * TextView in a FrameLayout so the text floats centered above.
+     * Without a label (icon baked into the vector) the touch target is the
+     * ImageView. With one we wrap ImageView + TextView in a FrameLayout so
+     * the text floats centered above.
      */
-    private static View buildButton(Context ctx, FrameLayout root,
-                                    String label, int drawableRes, int diameterDp,
-                                    int gravity,
-                                    int marginEndDp, int marginVerticalDp) {
+    private static TouchControl buildButton(FrameLayout layer, TouchControlSpec spec, String label, int drawableRes) {
+        Context ctx = layer.getContext();
         Drawable bg = ctx.getResources().getDrawable(drawableRes, ctx.getTheme());
-
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(0, 0, gravity);
-        applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, TouchControlsScale.DEFAULT_PERCENT);
-
-        if (label == null) {
-            // Icon baked into the drawable, no text overlay.
-            ImageView iv = new ImageView(ctx);
-            iv.setImageDrawable(bg);
-            iv.setLayoutParams(lp);
-            root.addView(iv);
-            sScaleListeners.add(percent -> {
-                applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
-                iv.setLayoutParams(lp);
-            });
-            return iv;
-        }
-
-        // Stack the label on top of the drawable inside a FrameLayout
-        // so the text floats centered without resizing the background.
-        FrameLayout host = new FrameLayout(ctx);
-        host.setLayoutParams(lp);
-
         ImageView iv = new ImageView(ctx);
         iv.setImageDrawable(bg);
-        iv.setLayoutParams(new FrameLayout.LayoutParams(
+
+        if (label == null) {
+            return addControl(layer, new TouchControl(spec, iv, null, 0f));
+        }
+
+        FrameLayout host = new FrameLayout(ctx);
+        host.addView(iv, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT));
-        host.addView(iv);
 
         TextView tv = new TextView(ctx);
         tv.setText(label);
         tv.setTextColor(Color.WHITE);
         // Single chars get a bigger glyph; "Start" stays modest so it fits.
         float labelSp = label.length() <= 1 ? 32f : 16f;
-        tv.setTextSize(labelSp);
         // Subtle shadow keeps the label readable over any background hue.
         tv.setShadowLayer(4f, 0f, 1.5f, Color.argb(0xC0, 0, 0, 0));
         tv.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams tvLp = new FrameLayout.LayoutParams(
+        host.addView(tv, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
-            Gravity.CENTER);
-        tv.setLayoutParams(tvLp);
-        host.addView(tv);
-
-        root.addView(host);
-        sScaleListeners.add(percent -> {
-            applyButtonScale(ctx, lp, diameterDp, marginEndDp, marginVerticalDp, percent);
-            host.setLayoutParams(lp);
-            tv.setTextSize(labelSp * percent / 100f);
-        });
-        return host;
+            Gravity.CENTER));
+        return addControl(layer, new TouchControl(spec, host, tv, labelSp));
     }
 
-    /**
-     * Sets the size and margins of a button. Both scale, so the buttons keep their arrangement around their corner.
-     *
-     * @param lp layout parameters to change; their gravity says which margins apply
-     * @param percent size of the controls in percent
-     */
-    private static void applyButtonScale(Context ctx, FrameLayout.LayoutParams lp, int diameterDp,
-                                         int marginEndDp, int marginVerticalDp, int percent) {
-        float density = ctx.getResources().getDisplayMetrics().density;
-        int marginEndPx  = TouchControlsScale.scaledPx(marginEndDp, percent, density);
-        int marginVertPx = TouchControlsScale.scaledPx(marginVerticalDp, percent, density);
-        lp.width  = TouchControlsScale.scaledPx(diameterDp, percent, density);
-        lp.height = lp.width;
-        if ((lp.gravity & Gravity.BOTTOM) != 0) lp.bottomMargin = marginVertPx;
-        if ((lp.gravity & Gravity.TOP)    != 0) lp.topMargin    = marginVertPx;
-        if ((lp.gravity & Gravity.END)    != 0) lp.rightMargin  = marginEndPx;
-        if ((lp.gravity & Gravity.START)  != 0) lp.leftMargin   = marginEndPx;
+    private static TouchControl addControl(FrameLayout layer, TouchControl control) {
+        layer.addView(control.view(), new FrameLayout.LayoutParams(0, 0));
+        sControls.add(control);
+        return control;
     }
 
     /** Visual feedback on touch: 92% scale + 70% alpha while held. */

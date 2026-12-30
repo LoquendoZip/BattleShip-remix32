@@ -487,13 +487,25 @@ Per item:
   therefore runs in the same places as in the asm.
 - Widescreen: the background plane is widened by `1 / port_widescreen_clip_x_scale()` so it covers the wide frame
   (`gmremixspecialzoomwallpaper.c`); the asm only has the 4:3 scale.
+- Mid-match changes: the port menu can change the setting during a match, which the toggles menu of the asm cannot. The
+  background file is loaded with the stage camera, so a setting switched on mid-match zooms from the next match on
+  (`ftRemixSpecialZoomFinalKnockback` needs `ftRemixSpecialZoomWallpaperIsLoaded`). A setting switched off during a zoom
+  lets it end by its timer: `ftRemixSpecialZoomSkipsObjectsUpdate` only skips on the setting when the timer is zero
+  (`objects_update` 426 branches to the original at once), and `ftRemixSpecialZoomCameraOffset` follows the timer instead
+  of the setting (`zoomed_in_camera_offset` 367). The port clears the zoom state before the setting test of
+  `create_zoom_camera`; the asm clears it only when the setting is on. With the setting unchanged from the start of the
+  scene nothing differs, except that a `zoom_type` left by a zoom that was running when the previous scene ended no longer
+  reaches the next match with the setting off: the asm keeps it, and it turns the magnifying glass off on unpause
+  (`Camera.asm` 886). See `docs/bugs/special_zoom_mid_match_toggle_2026-12-30.md`.
 
 ### 5.11 RecompLauncher data folder (port-only)
 
 The original has no counterpart: Remix writes its blocks to the cartridge's SRAM (`SRAM.asm` `save_`, `load_`) and has no
 data folder, settings file or runtime mods. The port keeps the SRAM image in `ssb64_save.bin`. A launcher that sets
 `RECOMPLAUNCHER_DATA` only changes the folder that file and the other host files live in, never their content or when the game
-writes them. Contract: "RecompLauncher" in [build_and_roms](build_and_roms.md).
+writes them. A player who accepts the save import starts from an older `ssb64_save.bin`, copied whole before the game reads
+it. The launcher can also edit the port's settings file, with the same options and defaults as the port menu. Contract:
+"RecompLauncher", "Launcher settings" and "Save import" in [build_and_roms](build_and_roms.md).
 
 ### 5.12 Data folder and C mods (port-only)
 

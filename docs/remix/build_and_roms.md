@@ -19,7 +19,7 @@ Build trees keep the intermediate files; every finished deliverable goes to `dis
 | Windows | `build-bundle-win-<version>-<flavor>\` (`scripts/package-windows.ps1`) | `BattleShip-Remix\` (staged folder), `BattleShip-Remix-windows-x64.zip` |
 | Switch | `build-switch/` (`scripts/switch/build.sh`, `scripts/switch/pack.sh`) | `SD/switch/BattleShip-Remix/` (SD card layout), `battleship-switch-sdk.tar.zst` (`pack.sh --sdk`); in CI also `BattleShip-Remix-switch.zip` |
 | Switch 2 (experimental) | `build-switch2/` (`scripts/switch/build-switch2.sh`) | none locally (the `.nro` stays in the build tree); the manual `build-switch2.yml` workflow keeps `BattleShip-Remix-switch2.zip` as a workflow artifact, never as a release asset |
-| Android | `android/app/build/` (Gradle) | `BattleShip-Remix-android.apk` (copied by the release CI; a local Gradle build leaves the APK under `android/app/build/outputs/apk/`) |
+| Android | `android/app/build/` (Gradle) | `BattleShip-Remix-android.apk` and `BattleShip-Remix-android-armeabi-v7a.apk` (copied by the release CI; a local Gradle build leaves the APK under `android/app/build/outputs/apk/`) |
 | PS5 | `build-ps5/` (`scripts/ps5/build.sh`; the boilerplate stage stays in `build-ps5/ps5-app/`) | `PPSA99264/` (title folder), `BattleShip-Remix-ps5-PPSA99264.zip` (its top folder is `PPSA99264/`) |
 
 ## Required ROMs
@@ -118,7 +118,7 @@ These packages **embed `BattleShip-Remix.o2r`**, which is derived from the ROM. 
 not carry the `.o2r`: it is extracted from the user's ROM on first run, as `scripts/package-macos.sh`, `scripts/package-linux.sh` and
 `scripts/package-windows.ps1` do for every version. The fork's releases come from `.github/workflows/release-remix.yml`: a `v*` tag builds the
 macOS `.dmg` (ad-hoc signed, not notarized) and `BattleShip-Remix-macos.zip` (the `.app` zipped with `ditto`, which the macOS updater downloads), the Linux AppImage, the Windows zip, the Switch SD-card zip (without `.o2r`; the Switch updater downloads this zip),
-the Android arm64 APK and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
+the Android APKs (arm64 and armeabi-v7a) and the PS5 title zip, writes `SHA256SUMS.txt`, and opens a draft release whose
 body is `.github/release-notes.md`. Rewrite its `## Highlights` before tagging (`AGENTS.md`, "Releases"). The Remix build's updater reads
 `lucasliet/BattleShip-remix` releases (`port/enhancements/Updater.cpp`). The inherited upstream workflows (`release.yml`, `build*.yml`) are disabled in the fork.
 
@@ -170,8 +170,7 @@ A port-only extension for [RecompLauncher](https://github.com/elripalda/RecompLa
   game code `NALE`, so the launcher's own check cannot tell them apart.
 
 Without the variables and the flags nothing changes. The `dumps` entry of the manifest holds the size and CRC32 of the ROM
-whose SHA-1 is listed in "Required ROMs". The manifest has no `settings`: the launcher's guide does not say how it writes
-nested JSON keys, which `BattleShip.cfg.json` uses. When a file of `saves` moves, change its entry in place and keep the
+whose SHA-1 is listed in "Required ROMs". When a file of `saves` moves, change its entry in place and keep the
 order, because the launcher matches backups by position.
 
 Source parity: the original has no launcher or data folder. No game rule, save content or write timing changes; see
@@ -186,6 +185,71 @@ way, offscreen, in a VS match with a C mod: with the launcher's variables, with 
 stayed empty), with the portable folder, and with none of them. Each run kept its files in its own folder, ran the mod
 and drew the same frame. A development build with the same mod in both `mods/` folders mounted only the launcher's copy.
 An error with `--prepare` opens no message box. Not run: the launcher itself, Windows and macOS.
+
+### Launcher settings
+
+`settings` in `recomplauncher.json` shows most of the port menu on the game's page in the launcher: Settings, the texture pack
+options and the Remix, Gameplay, Music and Stage pages. The less used ones are `advanced`. Left out: random music, stage and
+Pokemon lists, Player Panel, Training, Modes, texture dumps, the look of the port menu, and anything that is a button. The
+port's own Skip Results Screen, Neutral Spawns, Bonus Stages and unlock cheats are in neither menu: the Remix build ignores
+them, since Remix has its own versions of the first two, its own stage pages, and always unlocks everything.
+
+- The launcher writes a choice into `BattleShip.cfg.json` while the game is closed, creates the file when it is missing, keeps
+  the keys it does not know and reads the file again after the game closes. `/` separates nested keys.
+- Values must have the type the game reads: `CVarGetFloat` ignores integers and `CVarGetInteger` ignores decimals, so a float
+  slider uses `%.2f`. Fullscreen is the only key outside `CVars`, and is `true` or `false`.
+- `defaults` repeats the default of the menu, because the file has no key until the player changes it. Change both together.
+- Never list a key whose block has only numbers for names: the game saves such a block as a JSON list, and the launcher
+  replaces a list it writes into, which drops the other values. Remix toggles are `gRemix.Option.T<index>` for this reason.
+  Up to `v2.0.1-port.19` they were `gRemix.Toggle.<index>`; those values are copied on the first launch, a value that already
+  has the new name wins, and the older ones stay in the file for a downgrade. Until that launch the launcher shows defaults.
+- An accepted save import replaces the whole settings file, including what was chosen in the launcher before the first launch.
+  The replaced file is kept as `.before-import`.
+
+`run_launcher_support_tests` checks each key, Remix toggle number and value type of the manifest against the sources, and that
+defaults, sliders and `when` agree with each other. It does not compare defaults, ranges and choice names with the menu. The
+official schema is https://recomplauncher.com/schema/recomplauncher.json.
+
+Checked on 2026-12-30 on a desktop Linux, offscreen, writing the file as the launcher's source does: all 137 settings changed,
+on an existing file and before the first launch, kept value and type over two launches; one setting before the first launch
+left everything else as a normal first launch; the list and object forms of `port.19` were taken over; an import after a
+launcher choice. In a VS match, fullscreen, both Disable HUD options, both hitbox views, overscan, game speed, low resolution and
+texture filter changed the picture. Not run: the launcher itself, Windows and macOS, and the effect of every other setting.
+
+### Save import
+
+A port-only extension for players whose save predates this support, in `port/save_import.{h,cpp}` (rules and file work) and
+`port/save_import_prompt.{h,cpp}` (questions). The launcher only carries saves between places a manifest named, and releases
+up to `v2.0.1-port.18` had no manifest. Its guide forbids copying old files on the first start, so the game always asks.
+
+`main` calls it after the log opens and before any data file does, and only when `RECOMPLAUNCHER_DATA` is set. It looks for
+`ssb64_save.bin` next to the `.exe` on Windows, in `$XDG_DATA_HOME` or `~/.local/share` on Linux and in
+`~/Library/Application Support` on macOS (a `SHIP_HOME` set by the player comes first on Linux and macOS):
+
+| Situation | Result |
+|---|---|
+| No launcher, `--prepare`, `SSB64_SAVE_PATH`, or a platform without launcher support | Nothing |
+| No older save, or one that is empty or all zeros | Nothing |
+| Older save, no save in the launcher's folder, never answered | Asks |
+| The launcher's folder already has a save (played there, or restored from a backup) | Nothing until the menu requests it |
+| Settings > General > Import Older Save | The next launch asks, since the running game writes both files |
+| "Not now" | Not asked again; the menu still offers it |
+| The box is closed without a choice, or cannot be shown | The answer stays open: a menu request asks again at the next launch, and the first-launch question ends once the game creates a save |
+
+An import copies the save and, when it exists, `BattleShip.cfg.json`; `mods/` can be very large and is left to the player.
+Both are staged as `.importing` files and the ones they replace are kept as `.before-import` (then `-2`, `-3`) before
+either is replaced. The older files are never written. A failure shows an error, keeps the current save and settings and is
+not retried by itself. The answer is kept in `save-import.txt` in the launcher's folder. Tests answer the question with
+`SSB64_SAVE_IMPORT_ANSWER=import` or `decline`. On Linux the box opens without the AppImage's `LD_LIBRARY_PATH`: SDL runs the
+system's zenity, which may not start with the bundled libraries, and SDL then reports a closed box instead of an error.
+Escape, and closing the box on Windows, count as "Not now" where SDL reports the Escape button. A box that could not be shown
+only leaves a line in `logs/ssb64.log`.
+
+Checked on 2026-12-30 on a desktop Linux, with a save and settings that differ from the defaults and a data folder with a
+space and an accent in its path. Offscreen: every row of the table, a failed import, and the control without the
+launcher's variables. In a virtual X server: the box answered with Enter, Escape and the mouse, with zenity and with SDL's
+own X11 box, and the menu button followed by a new launch. The older files kept their checksums. Not run: Windows, macOS
+and the launchers themselves.
 
 ## Portable mode (Linux desktop)
 
@@ -208,17 +272,20 @@ extracted `.o2r`, ROM lookup and `mods/`) to a folder chosen by the player. The 
    A link to a missing folder counts as present, so an unplugged drive stops the launch.
 5. The usual data folder.
 
-In the first two cases `--data-dir` is ignored and the log says so.
+In the first two cases `--data-dir` is ignored even if the flag has no value, and the log says so.
 
 While the mode is on, `SSB64_PORTABLE_HOME` repeats `SHIP_HOME`. A process that starts with both equal was opened by a
 portable game (through its file manager, for example), so it drops them and resolves its own folder. The updater restarts
 the game with `--data-dir`, so the mode stays on.
 
-`SSB64_LOG_PATH` still overrides the path of `ssb64.log`. A flag without a value or a folder that cannot be written stops
-the launch with a message, so the save never goes silently to another place. Data is never moved between folders.
+`SSB64_LOG_PATH` still overrides the path of `ssb64.log`. When the game uses `--data-dir`, a flag without a value or a
+folder that cannot be written stops the launch with a message. Data is never moved between folders.
 
 Source parity: the original saves to the cartridge's SRAM and has no data folder. The mode changes no game rule, save content
 or write timing; see [deviations](deviations.md) 5.12.
+
+Issue #36: Linux `--prepare` completed with an explicit `SHIP_HOME` and a bare `--data-dir`, and with
+`RECOMPLAUNCHER_DATA` and `--data-dir=`. With neither override, the missing value still stopped the launch with a message.
 
 Checked on 2026-12-24 with the AppImage of `scripts/package-linux.sh` on a desktop Linux, offscreen, with a temporary
 `HOME`, each run playing 420 frames of a VS match: the folder next to the AppImage, a first launch that extracts the ROM
@@ -269,7 +336,7 @@ Every platform except Windows updates itself from `releases/latest` of `lucaslie
 - **Windows (notify only):** antivirus engines flagged `v2.0.1-port.10` while its `update_game.bat` waited for the game, unpacked the zip over the running exe, restarted it and deleted itself. Windows now only announces the release: the check reads the GitHub API with WinHTTP inside the game process (`WindowsHttp.cpp`, no `curl.exe` child), and the popup and the About button open the release page (`CanInstallUpdateInGame()` is false, `StartGameUpdate` calls `OpenReleasePage`). The player extracts the zip into the game folder. The asset is named `BattleShip-Remix-windows-x64.zip` from the release after port.10 on, so port.10, which looks for `BattleShip-Remix-windows.zip`, finds no Windows asset and never runs its script again. The in-game install stays off: its ANSI Win32 calls read UTF-8 paths only while the exe carried the UTF-8 manifest, which `v2.0.1-port.11` dropped (`docs/bugs/windows_smart_app_control_unsigned_2026-11-10.md`: Smart App Control blocks new unsigned builds, and the manifest was the first suspect).
 - **Desktop, Switch and PS5:** the About menu (Updates section). Desktop and the Switch also check at start-up and show a popup that offers the update and restarts the game after installing it (`port/gui/UpdatePopup.cpp`). The PS5 updater installs the release zip over the title folder (`UpdaterPS5.cpp`, `UpdateZipInstall.cpp`).
 - **macOS:** the updater downloads `BattleShip-Remix-macos.zip` into the folder holding the `.app` (as a hidden file) and unpacks it as `BattleShip-Remix.app.new` next to the installed app. On restart it renames the running app to `BattleShip-Remix.app.old`, the new one to `BattleShip-Remix.app` and relaunches it; the `.old` folder is deleted at the next launch. The app must be an installed `.app` in a writable folder (for example Applications): a dev binary outside a bundle, or an app run from the mounted DMG, reports an error and the user installs from the release page. Files the app downloads carry no quarantine attribute, so an update applied this way does not need the right-click Open step that the DMG needs. The zip is made by `scripts/package-macos.sh` (`ditto`, which keeps symlinks and modes).
-- **Android:** a Java flow at app boot, not the C++ updater: `AppUpdater` reads the latest release, `UpdatePrompt` offers it in a dialog (the check waits at most 4 s and any failure or refusal goes on to the game), and the APK (`BattleShip-Remix-android.apk`) is downloaded straight into a `PackageInstaller` session; Android then asks the player to confirm the install (`InstallStatusReceiver`). Only release-tagged builds take part (`versionName` `v...`, set by the release CI); dev and debug builds never update themselves.
+- **Android:** a Java flow at app boot, not the C++ updater: `AppUpdater` reads the latest release, `UpdatePrompt` offers it in a dialog (the check waits at most 4 s and any failure or refusal goes on to the game), and the APK of the ABI that is running (`BattleShip-Remix-android.apk` or `BattleShip-Remix-android-armeabi-v7a.apk`) is downloaded straight into a `PackageInstaller` session; Android then asks the player to confirm the install (`InstallStatusReceiver`). Only release-tagged builds take part (`versionName` `v...`, set by the release CI); dev and debug builds never update themselves.
 
 On the Switch, "Download Update" downloads the release asset `BattleShip-Remix-switch.zip` (no longer the bare `.nro`) and unpacks it into `update-pending/` next to the running `.nro`. Once staging is complete it writes a `.complete` marker in `update-pending/`, and only then swaps the `.nro` right away (the old one
 stays as `.old` until the swap succeeds). "Restart Game" relaunches it through `envSetNextLoad`. At the next boot, before libultraship opens any file, the pending files
@@ -371,8 +438,9 @@ Debug builds add `.debug` to the package id. The app asks for the ROM on the fir
 `AssetExtractor.haveExtractedRom` asks for the ROM again when the recipe changes. Per-version resources (launcher icon)
 live in `android/app/src/<version>/res`.
 
-ABIs: arm64-v8a is tested on a Samsung S25. armeabi-v7a compiles but is not tested (no 32-bit device; the Remix C was
-written for LP64), so releases ship arm64 only. There is no x86/x86_64 build (the coroutine backend has no x86 swap).
+ABIs: arm64-v8a is tested on a Samsung S25. armeabi-v7a is tested only on an Android 11
+emulator that translates 32-bit ARM (`docs/android_armeabi_v7a_2026-06-20.md`), not on a phone. Releases ship one APK for
+each. There is no x86/x86_64 build (the coroutine backend has no x86 swap).
 Release signing reads `SSB64_RELEASE_KEYSTORE*` from the environment (repository secrets in CI); without them the APK is
 debug-signed.
 

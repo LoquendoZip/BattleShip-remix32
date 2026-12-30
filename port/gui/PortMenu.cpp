@@ -15,6 +15,10 @@
 #include "remix/remix_symbols.h"
 #include "PortMenu.h"
 #include "../launcher_support.h"
+#if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
+#define PORT_SAVE_IMPORT_MENU 1
+#include "../save_import_prompt.h"
+#endif
 #include "../port_log.h"
 #include "../android_touch_overlay.h"
 
@@ -962,6 +966,22 @@ void PortMenu::AddMenuSettings() {
         })
         .Options(ButtonOptions().Tooltip("Opens the folder that contains the save, config, and asset files."));
 
+#ifdef PORT_SAVE_IMPORT_MENU
+    if (ssb64::isSaveImportAvailable()) {
+        AddWidget(path, "Import Older Save (Needs restart)", WIDGET_BUTTON)
+            .RaceDisable(false)
+            .Callback([](WidgetInfo&) {
+                Ship::Context::GetInstance()->GetWindow()->GetGui()->GetGameOverlay()->TextDrawNotification(
+                    8.0f, true, "%s",
+                    ssb64::requestSaveImport() ? "Close the game and open it again to import the older save."
+                                               : "The import could not be scheduled. See ssb64.log.");
+            })
+            .Options(ButtonOptions().Tooltip(
+                "Uses the save and settings from before your launcher kept them in its own folder.\n"
+                "The game asks again when it opens, and keeps a copy of the current ones."));
+    }
+#endif
+
     path.sidebarName = "Graphics";
     path.column = SECTION_COLUMN_1;
     AddSidebarEntry("Settings", "Graphics", 2);
@@ -1164,6 +1184,8 @@ void PortMenu::AddMenuSettings() {
             "Disables stage specific hazards such as moving platforms, tornadoes, Arwings, wind, etc."
             "Does not take effect mid-battle, only between battles.")
                      .DefaultValue(false));
+#ifndef REGION_REMIX
+    // Remix has its own stage pages (mnMapsCheckLocked).
     AddWidget(path, "Bonus Stages", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::BonusStagesCVarName())
         .RaceDisable(false)
@@ -1173,6 +1195,7 @@ void PortMenu::AddMenuSettings() {
                               "screen. Turn off for the original stage roster. Takes effect "
                               "the next time the stage select screen opens.")
                      .DefaultValue(true));
+#endif
     AddWidget(path, "Debug", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Hitbox View", WIDGET_CVAR_COMBOBOX)
         .CVar(enhancements::HitboxViewCVarName())
@@ -1198,10 +1221,13 @@ void PortMenu::AddMenuSettings() {
                                            "- Items Off \n"
                                            "- Team Attack ON \n"
                                            "- Dream Land only"));
+#ifndef REGION_REMIX
+    // Remix has its own Neutral Spawns toggle (scvsbattle.c).
     AddWidget(path, "Neutral Spawns on Dreamland", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::NeutralSpawnsCVarName())
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip("Forces balanced, opposite-side starting positions for 1v1 and Team Battles."));
+#endif
 
     // --- Z-Cancel options ---
     AddWidget(path, "Z-Cancel Options", WIDGET_SEPARATOR_TEXT);
@@ -1237,10 +1263,13 @@ void PortMenu::AddMenuSettings() {
                               "original 1P mode's CPU ally could. Off by default; takes effect "
                               "from the next stage.")
                      .DefaultValue(false));
+#ifndef REGION_REMIX
+    // Remix has its own Skip Results Screen toggle (gmRemixGameEndSelectScene).
     AddWidget(path, "Skip Results Screen", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::SkipResultsScreenCVarName())
         .RaceDisable(false)
         .Options(CheckboxOptions().Tooltip("Skips the victory podium and returns directly to the Character Select Screen."));
+#endif
     AddWidget(path, "Force CPU Level 9", WIDGET_CVAR_CHECKBOX)
         .CVar(ssb64::enhancements::CpuLevel9CVarName())
         .RaceDisable(false)
@@ -1279,6 +1308,11 @@ void PortMenu::AddMenuSettings() {
                      .Format("%d%%")
                      .Tooltip("Size of the on-screen stick and buttons. Close the menu to see it. Large sizes stop "
                               "growing where the buttons would overlap."));
+    AddWidget(path, "Edit Touch Layout", WIDGET_BUTTON)
+        .RaceDisable(false)
+        .Callback([](WidgetInfo&) { port_touch_overlay_request_layout_edit(); })
+        .Options(ButtonOptions().Tooltip("Closes the menu and lets you drag the on-screen controls. Extra buttons adds L, "
+                                         "a D-pad and a C-pad. Nothing changes until you tap OK."));
 #endif
 
     AddWidget(path, "Controller", WIDGET_SEPARATOR_TEXT);
@@ -1334,8 +1368,8 @@ void PortMenu::AddMenuSettings() {
                 }
             })
             .Options(FloatSliderOptions()
-                         .Min(0.0f).Max(0.99f).DefaultValue(0.10f)
                          .IsPercentage()
+                         .Min(0.0f).Max(0.99f).DefaultValue(0.10f)
                          .Tooltip("Per-axis deadzone (0–99%). Inputs inside this fraction of "
                                   "max deflection on each axis read as 0."));
 
@@ -1350,8 +1384,8 @@ void PortMenu::AddMenuSettings() {
                 }
             })
             .Options(FloatSliderOptions()
-                         .Min(0.5f).Max(1.5f).DefaultValue(1.0f)
                          .IsPercentage()
+                         .Min(0.5f).Max(1.5f).DefaultValue(1.0f)
                          .Tooltip("Output scale (50–150%). 100% caps at the N64's natural max."));
     }
 
@@ -1415,6 +1449,8 @@ void PortMenu::AddMenuSettings() {
             .Tooltip("Silences game audio while the window is unfocused. Restores volume on refocus.")
             .DefaultValue(false));
 
+#ifndef REGION_REMIX
+    // Remix always unlocks everything (lbBackupApplyCheats).
     // --- Cheats ---
     path.sidebarName = "Cheats";
     path.column = SECTION_COLUMN_1;
@@ -1435,6 +1471,7 @@ void PortMenu::AddMenuSettings() {
     AddWidget(path, "Unlock Mushroom Kingdom", WIDGET_CVAR_CHECKBOX).CVar("gCheats.UnlockInishie").RaceDisable(false);
     AddWidget(path, "Unlock Item Switch Menu", WIDGET_CVAR_CHECKBOX).CVar("gCheats.UnlockItemSwitch").RaceDisable(false);
     AddWidget(path, "Unlock Sound Test Menu", WIDGET_CVAR_CHECKBOX).CVar("gCheats.UnlockSoundTest").RaceDisable(false);
+#endif
 
     // --- Tools ---
     path.sidebarName = "Tools";
@@ -1982,10 +2019,10 @@ static void DoHotReload() {
             /*postInit=*/[](const std::string&) {
                 ssb64::mods::HookManager::ClearCurrentOwner();
             });
-        RefreshModList();
     } catch (const std::exception& e) {
         SPDLOG_ERROR("Mod reload failed: {}", e.what());
     }
+    RefreshModList();
 }
 
 void PortMenu::AddMenuMods() {
@@ -2076,6 +2113,9 @@ void PortMenu::AddMenuMods() {
                     case ModState::NotLoaded:
                         ImGui::TextColored(ImVec4(0.65f, 0.65f, 0.65f, 1.0f), "not loaded");
                         break;
+                    case ModState::PendingReload:
+                        ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.20f, 1.0f), "reload needed");
+                        break;
                     case ModState::InvalidManifest:
                         ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.20f, 1.0f), "manifest issue");
                         break;
@@ -2098,7 +2138,9 @@ void PortMenu::AddMenuMods() {
                     ImGui::TextWrapped("%s", mod.description.c_str());
                 }
                 if (!mod.note.empty()) {
-                    ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.20f, 1.0f), "%s", mod.note.c_str());
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.75f, 0.20f, 1.0f));
+                    ImGui::TextWrapped("%s", mod.note.c_str());
+                    ImGui::PopStyleColor();
                 }
 
                 ImGui::PopID();

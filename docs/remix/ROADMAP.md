@@ -67,6 +67,9 @@ they follow `AGENTS.md` ("Releases") and `build_and_roms.md`.
 - [ ] RecompLauncher support: `recomplauncher.json`, `--prepare`, `--game` and the launcher's data folder. See
   "RecompLauncher" in `build_and_roms.md`. Open until a setup and a match run through the launcher on Windows, Linux and macOS.
 - [ ] C mods in the macOS `.app`: ship `.tcc` in the bundle and search `mods/` in the data folder.
+- [x] Data folder priority (#36): checked `--prepare` precedence and duplicate C mods at startup, Rescan and Hot Reload
+  on Linux. See [Portable mode](build_and_roms.md#portable-mode-linux-desktop) and the
+  [C mod fix](../bugs/appimage_code_mods_2026-12-24.md).
 
 ### M17. Reported regressions
 
@@ -94,6 +97,9 @@ Done in M17:
 | T17.11 (#26) | Short freezes on Windows, confirmed by the reporter | [log_write_stutter](../bugs/log_write_stutter_2026-12-22.md), [hires_pack_decode_stutter](../bugs/hires_pack_decode_stutter_2026-12-23.md) |
 | T17.12 (#29) | Size option for the Android touch controls (port-only) | [android_port_status](../android_port_status_2026-05-01.md) |
 | T17.14 | Pause legends: texts from the second pause on, reset and unpause | [pause_reset_legend_icons](../bugs/pause_reset_legend_icons_2026-12-24.md) |
+| T17.15 (#35) | Training starts with the fighter of the character select, not with the last one set in the Z menu | [training_menu_character_persists](../bugs/training_menu_character_persists_2026-12-29.md) |
+| T17.16 (#40) | Special Zoom crash when the setting is switched on during a match; Remix settings lost on the next launch (checked on Linux; not run on Windows) | [special_zoom_mid_match_toggle](../bugs/special_zoom_mid_match_toggle_2026-12-30.md), [remix_toggles_lost_on_restart](../bugs/remix_toggles_lost_on_restart_2026-12-30.md) |
+| T17.17 (PR #39) | Touch layout editor with optional L, D-pad and C-pad on Android (port-only; checked on an emulator, not on a phone) | [android_port_status](../android_port_status_2026-05-01.md) |
 
 ## Standing decisions
 

@@ -6,6 +6,10 @@ This directory documents significant bugs encountered during the port, their sym
 
 | Date | Slug | Summary |
 |------|------|---------|
+| 2026-12-30 | [port_menu_options](port_menu_options_2026-12-30.md) | Mute on Focus Loss wrote a zero over the saved Master Volume; Remap Range stopped at 100%; the Remix menu listed 11 options that its build ignores |
+| 2026-12-30 | [remix_toggles_lost_on_restart](remix_toggles_lost_on_restart_2026-12-30.md) | #40 Every Remix toggle was forgotten on the next launch once "Skip Results Screen" had been saved: the settings file kept `gRemix.Toggle.*` as a JSON array and `ConsoleVariable::LoadFromPath` skipped arrays |
+| 2026-12-30 | [special_zoom_mid_match_toggle](special_zoom_mid_match_toggle_2026-12-30.md) | #40 Crash on the first KO or special-move hit after Special Zoom (BETA) is switched on from the port menu during a match: the background file is only loaded at the match start, and `ftRemixSpecialZoomWallpaperShow` read it through the never-set pointer |
+| 2026-12-29 | [training_menu_character_persists](training_menu_character_persists_2026-12-29.md) | #35 Training started with a fighter the player did not pick: Character, Costume, Type and Percent of the Z menu were saved and overrode the character select in every later Training |
 | 2026-12-26 | [macos_bundle_version_and_minimum_system](macos_bundle_version_and_minimum_system_2026-12-26.md) | The macOS app showed version 0.0.0 in Finder and declared macOS 11 as its minimum while the executable needs macOS 15 |
 | 2026-12-26 | [subcon_unused_material_token](subcon_unused_material_token_2026-12-26.md) | Not a bug: Subcon logs an invalid token once per frame for a material that is never drawn (#26 log) |
 | 2026-12-24 | [pause_reset_legend_icons](pause_reset_legend_icons_2026-12-24.md) | Pause legends: the icons stayed on screen for a moment after A+B+Z+R, and the texts were missing from the second pause of a match on, because the unpause ejected their layer; they also vanished before the icons at the unpause |

@@ -24,11 +24,1684 @@
     "label": "Game files from your ROM",
     "done": ["{data}/BattleShip-Remix.o2r"]
   },
+  "config": [
+    { "format": "json", "file": [{ "path": "{data}/BattleShip.cfg.json" }] }
+  ],
   "saves": ["{data}/ssb64_save.bin", "{data}/BattleShip.cfg.json"],
   "folders": {
     "logs": [{ "path": "{data}/logs" }],
     "mods": [{ "path": "{data}/mods" }]
   },
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "help": "Starts the game in fullscreen. F11 switches it while you play.",
+      "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "Window/Fullscreen/Enabled": "false" } },
+        { "label": "On", "set": { "Window/Fullscreen/Enabled": "true" } }
+      ],
+      "defaults": { "Window/Fullscreen/Enabled": "false" }
+    },
+    {
+      "id": "enhancements_widescreen",
+      "label": "Widescreen",
+      "help": "Shows more of the stage in matches on a wide window. Menus and intros stretch to fill it.",
+      "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/Widescreen": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/Widescreen": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/Widescreen": "1" }
+    },
+    {
+      "id": "internalresolution",
+      "label": "Internal Resolution",
+      "help": "Renders at a multiple of the window size. Higher is sharper and needs a faster graphics card.",
+      "group": "Video",
+      "when": { "CVars/gLowResModePending": "0" },
+      "slider": { "key": "CVars/gInternalResolution", "min": 0.5, "max": 2.0, "step": 0.25, "format": "%.2f" },
+      "defaults": { "CVars/gInternalResolution": "1.00" }
+    },
+    {
+      "id": "msaavalue",
+      "label": "Anti-Aliasing (MSAA)",
+      "help": "Smooths jagged edges. 1 is off, and higher is smoother and heavier.",
+      "group": "Video",
+      "when": { "CVars/gRemix/Option/T21": "0" },
+      "slider": { "key": "CVars/gMSAAValue", "min": 1, "max": 8, "step": 1, "format": "%d" },
+      "defaults": { "CVars/gMSAAValue": "1" }
+    },
+    {
+      "id": "vsyncenabled",
+      "label": "V-Sync",
+      "help": "Removes tearing, but can cap the game to the display refresh rate.",
+      "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gVsyncEnabled": "0" } },
+        { "label": "On", "set": { "CVars/gVsyncEnabled": "1" } }
+      ],
+      "defaults": { "CVars/gVsyncEnabled": "1" }
+    },
+    {
+      "id": "enhancedfps",
+      "label": "Enhanced Framerate",
+      "help": "Draws extra frames between the game's 60 per second for smoother motion. The game speed stays the same.",
+      "group": "Video",
+      "when": { "CVars/gEnhancedFpsMatchDisplay": "0" },
+      "choices": [
+        { "label": "Off (60 FPS)", "set": { "CVars/gEnhancedFps": "0" } },
+        { "label": "120 FPS", "set": { "CVars/gEnhancedFps": "120" } },
+        { "label": "180 FPS", "set": { "CVars/gEnhancedFps": "180" } },
+        { "label": "240 FPS", "set": { "CVars/gEnhancedFps": "240" } }
+      ],
+      "defaults": { "CVars/gEnhancedFps": "0" }
+    },
+    {
+      "id": "enhancedfpsmatchdisplay",
+      "label": "Match Display Refresh Rate",
+      "help": "Draws as many frames as your display shows, from 60 to 240 Hz. Replaces Enhanced Framerate.",
+      "group": "Video",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancedFpsMatchDisplay": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancedFpsMatchDisplay": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancedFpsMatchDisplay": "0" }
+    },
+    {
+      "id": "texturefilter",
+      "label": "Texture Filter",
+      "help": "How textures are smoothed. Three-Point is the console's own.",
+      "group": "Video",
+      "choices": [
+        { "label": "Three-Point", "set": { "CVars/gTextureFilter": "0" } },
+        { "label": "Linear", "set": { "CVars/gTextureFilter": "1" } },
+        { "label": "None", "set": { "CVars/gTextureFilter": "2" } }
+      ],
+      "defaults": { "CVars/gTextureFilter": "0" }
+    },
+    {
+      "id": "lowresmodepending",
+      "label": "Low Resolution Mode",
+      "help": "Draws the game at a low resolution for a retro look. Replaces Internal Resolution.",
+      "group": "Video",
+      "advanced": true,
+      "choices": [
+        { "label": "Off (window resolution)", "set": { "CVars/gLowResModePending": "0" } },
+        { "label": "N64 (320x240, stretched 4:3)", "set": { "CVars/gLowResModePending": "1" } },
+        { "label": "240p (window aspect, stretched)", "set": { "CVars/gLowResModePending": "2" } },
+        { "label": "480p (window aspect, stretched)", "set": { "CVars/gLowResModePending": "3" } },
+        { "label": "N64 integer-scaled (auto-fit, pixel-perfect)", "set": { "CVars/gLowResModePending": "4" } },
+        { "label": "N64 integer-scaled (2x, pixel-perfect)", "set": { "CVars/gLowResModePending": "5" } },
+        { "label": "N64 integer-scaled (3x, pixel-perfect)", "set": { "CVars/gLowResModePending": "6" } },
+        { "label": "N64 integer-scaled (4x, pixel-perfect)", "set": { "CVars/gLowResModePending": "7" } }
+      ],
+      "defaults": { "CVars/gLowResModePending": "0" }
+    },
+    {
+      "id": "sdlwindowedfullscreen",
+      "label": "Windowed Fullscreen",
+      "help": "Makes fullscreen a borderless window, which is quicker to switch away from. Linux, and Windows with OpenGL.",
+      "group": "Video",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gSdlWindowedFullscreen": "0" } },
+        { "label": "On", "set": { "CVars/gSdlWindowedFullscreen": "1" } }
+      ],
+      "defaults": { "CVars/gSdlWindowedFullscreen": "0" }
+    },
+    {
+      "id": "advancedresolution_overscan_enabled",
+      "label": "Crop Overscan Border",
+      "help": "Removes the black border that the game leaves around the picture.",
+      "group": "Video",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gAdvancedResolution/Overscan/Enabled": "0" } },
+        { "label": "On", "set": { "CVars/gAdvancedResolution/Overscan/Enabled": "1" } }
+      ],
+      "defaults": { "CVars/gAdvancedResolution/Overscan/Enabled": "1" }
+    },
+    {
+      "id": "advancedresolution_overscan_horizontal",
+      "label": "Overscan Crop, Horizontal",
+      "help": "How many N64 pixels to crop from each of the left and right edges. The game's own border is 10.",
+      "group": "Video",
+      "advanced": true,
+      "when": { "CVars/gAdvancedResolution/Overscan/Enabled": "1" },
+      "slider": { "key": "CVars/gAdvancedResolution/Overscan/Horizontal", "min": 0.0, "max": 32.0, "step": 1, "format": "%.2f" },
+      "defaults": { "CVars/gAdvancedResolution/Overscan/Horizontal": "10.00" }
+    },
+    {
+      "id": "advancedresolution_overscan_vertical",
+      "label": "Overscan Crop, Vertical",
+      "help": "How many N64 pixels to crop from each of the top and bottom edges. The game's own border is 10.",
+      "group": "Video",
+      "advanced": true,
+      "when": { "CVars/gAdvancedResolution/Overscan/Enabled": "1" },
+      "slider": { "key": "CVars/gAdvancedResolution/Overscan/Vertical", "min": 0.0, "max": 32.0, "step": 1, "format": "%.2f" },
+      "defaults": { "CVars/gAdvancedResolution/Overscan/Vertical": "10.00" }
+    },
+    {
+      "id": "settings_audio_mastervolume",
+      "label": "Master Volume",
+      "help": "Adjust the overall volume of the entire game.",
+      "group": "Audio",
+      "slider": { "key": "CVars/gSettings/Audio/MasterVolume", "min": 0.0, "max": 1.0, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gSettings/Audio/MasterVolume": "1.00" }
+    },
+    {
+      "id": "settings_audio_musicvolume",
+      "label": "Music Volume",
+      "help": "Adjust the volume of the background music.",
+      "group": "Audio",
+      "slider": { "key": "CVars/gSettings/Audio/MusicVolume", "min": 0.0, "max": 1.0, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gSettings/Audio/MusicVolume": "1.00" }
+    },
+    {
+      "id": "settings_audio_sfxvolume",
+      "label": "Sound Volume",
+      "help": "Adjust the volume of sound effects and voices.",
+      "group": "Audio",
+      "slider": { "key": "CVars/gSettings/Audio/SFXVolume", "min": 0.0, "max": 1.0, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gSettings/Audio/SFXVolume": "1.00" }
+    },
+    {
+      "id": "settings_audio_voicevolume",
+      "label": "Voice Volume",
+      "help": "Adjust the volume of character voices and the announcer.",
+      "group": "Audio",
+      "slider": { "key": "CVars/gSettings/Audio/VoiceVolume", "min": 0.0, "max": 1.0, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gSettings/Audio/VoiceVolume": "1.00" }
+    },
+    {
+      "id": "settings_focuscontrol_muteonfocusloss",
+      "label": "Mute on Focus Loss",
+      "help": "Silences the game while its window is not focused.",
+      "group": "Audio",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gSettings/FocusControl/MuteOnFocusLoss": "0" } },
+        { "label": "On", "set": { "CVars/gSettings/FocusControl/MuteOnFocusLoss": "1" } }
+      ],
+      "defaults": { "CVars/gSettings/FocusControl/MuteOnFocusLoss": "0" }
+    },
+    {
+      "id": "controlnav",
+      "label": "Menu Controller Navigation",
+      "help": "Moves through the port menu with a controller. The game takes no input while that menu is open.",
+      "group": "General",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gControlNav": "0" } },
+        { "label": "On", "set": { "CVars/gControlNav": "1" } }
+      ],
+      "defaults": { "CVars/gControlNav": "0" }
+    },
+    {
+      "id": "settings_menu_enabledrp",
+      "label": "Discord Rich Presence",
+      "help": "Shows on Discord that you are playing.",
+      "group": "General",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gSettings/Menu/EnableDRP": "0" } },
+        { "label": "On", "set": { "CVars/gSettings/Menu/EnableDRP": "1" } }
+      ],
+      "defaults": { "CVars/gSettings/Menu/EnableDRP": "0" }
+    },
+    {
+      "id": "allowbackgroundinputs",
+      "label": "Allow Background Inputs",
+      "help": "Keeps reading the controller while the window is not focused.",
+      "group": "General",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gAllowBackgroundInputs": "0" } },
+        { "label": "On", "set": { "CVars/gAllowBackgroundInputs": "1" } }
+      ],
+      "defaults": { "CVars/gAllowBackgroundInputs": "1" }
+    },
+    {
+      "id": "settings_cursorvisibility",
+      "label": "Cursor Always Visible",
+      "help": "Makes the cursor always visible, even in fullscreen.",
+      "group": "General",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gSettings/CursorVisibility": "0" } },
+        { "label": "On", "set": { "CVars/gSettings/CursorVisibility": "1" } }
+      ],
+      "defaults": { "CVars/gSettings/CursorVisibility": "0" }
+    },
+    {
+      "id": "enhancements_boottovscss",
+      "label": "Boot to VS Character Select",
+      "help": "Skips the intro and opens the VS Mode character select screen.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/BootToVSCSS": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/BootToVSCSS": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/BootToVSCSS": "0" }
+    },
+    {
+      "id": "enhancements_classiccoop",
+      "label": "1P Game Co-op",
+      "help": "Lets a second player or a CPU ally join the whole 1P Game.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/ClassicCoop": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/ClassicCoop": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/ClassicCoop": "0" }
+    },
+    {
+      "id": "enhancements_classiccoopfriendlyfire",
+      "label": "Co-op Friendly Fire",
+      "help": "Lets the two 1P Game Co-op players hit each other.",
+      "group": "Gameplay",
+      "when": { "CVars/gEnhancements/ClassicCoop": "1" },
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/ClassicCoopFriendlyFire": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/ClassicCoopFriendlyFire": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/ClassicCoopFriendlyFire": "0" }
+    },
+    {
+      "id": "enhancements_stagehazardsdisabled",
+      "label": "Disable Stage Hazards",
+      "help": "Turns off the hazards of the original stages. For every stage, use Hazard Mode in Remix Stages.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/StageHazardsDisabled": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/StageHazardsDisabled": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/StageHazardsDisabled": "0" }
+    },
+    {
+      "id": "enhancements_casualrules_autozcancel",
+      "label": "Auto Z-Cancel",
+      "help": "Automatically cancels the landing lag from aerial attacks.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CasualRules/AutoZCancel": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CasualRules/AutoZCancel": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CasualRules/AutoZCancel": "0" }
+    },
+    {
+      "id": "enhancements_casualrules_failedzcancelflash",
+      "label": "Flash on Failed Z-Cancel",
+      "help": "Your fighter flashes in flames when you miss a Z-cancel.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CasualRules/FailedZCancelFlash": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CasualRules/FailedZCancelFlash": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CasualRules/FailedZCancelFlash": "0" }
+    },
+    {
+      "id": "enhancements_cpulevel9",
+      "label": "Force CPU Level 9",
+      "help": "Sets every CPU player to level 9 in VS.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CpuLevel9": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CpuLevel9": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CpuLevel9": "0" }
+    },
+    {
+      "id": "enhancements_compruleset",
+      "label": "Competitive Ruleset",
+      "help": "VS Mode always uses 4 stocks, 8 minutes, no items, team attack and Dream Land only.",
+      "group": "Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CompRuleset": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CompRuleset": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CompRuleset": "0" }
+    },
+    {
+      "id": "enhancements_musicselection",
+      "label": "Music Selection Screen",
+      "help": "Lets you pick the music after an original stage. Replaces Shuffle Music.",
+      "group": "Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/MusicSelection": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/MusicSelection": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/MusicSelection": "0" }
+    },
+    {
+      "id": "enhancements_shufflemusic",
+      "label": "Shuffle Music",
+      "help": "Plays a random track on the original stages.",
+      "group": "Gameplay",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/MusicSelection": "0" },
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/ShuffleMusic": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/ShuffleMusic": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/ShuffleMusic": "0" }
+    },
+    {
+      "id": "enhancements_disablehud",
+      "label": "Disable HUD",
+      "help": "Hides the match display. Some icons stay visible.",
+      "group": "Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/DisableHUD": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/DisableHUD": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/DisableHUD": "0" }
+    },
+    {
+      "id": "enhancements_hitboxview",
+      "label": "Hitbox View",
+      "help": "Shows hitboxes instead of the fighters, items and projectiles. Outline shows the hurtboxes too.",
+      "group": "Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/HitboxView": "0" } },
+        { "label": "Filled (red cubes)", "set": { "CVars/gEnhancements/HitboxView": "1" } },
+        { "label": "Outline + opaque hurtboxes", "set": { "CVars/gEnhancements/HitboxView": "2" } }
+      ],
+      "defaults": { "CVars/gEnhancements/HitboxView": "0" }
+    },
+    {
+      "id": "enhancements_tapjumpdisabled_p1",
+      "label": "Disable Tap Jump (P1)",
+      "help": "Pushing up on the stick no longer jumps.",
+      "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/TapJumpDisabled/P1": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/TapJumpDisabled/P1": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/TapJumpDisabled/P1": "0" }
+    },
+    {
+      "id": "enhancements_csticksmash_p1",
+      "label": "C-Stick Smash (P1)",
+      "help": "The C buttons do smash attacks.",
+      "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CStickSmash/P1": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CStickSmash/P1": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CStickSmash/P1": "0" }
+    },
+    {
+      "id": "enhancements_dpadjump_p1",
+      "label": "D-Pad to Jump (P1)",
+      "help": "The D-pad jumps.",
+      "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/DPadJump/P1": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/DPadJump/P1": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/DPadJump/P1": "0" }
+    },
+    {
+      "id": "enhancements_tapjumpdisabled_p2",
+      "label": "Disable Tap Jump (P2)",
+      "help": "Pushing up on the stick no longer jumps.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/TapJumpDisabled/P2": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/TapJumpDisabled/P2": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/TapJumpDisabled/P2": "0" }
+    },
+    {
+      "id": "enhancements_csticksmash_p2",
+      "label": "C-Stick Smash (P2)",
+      "help": "The C buttons do smash attacks.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CStickSmash/P2": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CStickSmash/P2": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CStickSmash/P2": "0" }
+    },
+    {
+      "id": "enhancements_dpadjump_p2",
+      "label": "D-Pad to Jump (P2)",
+      "help": "The D-pad jumps.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/DPadJump/P2": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/DPadJump/P2": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/DPadJump/P2": "0" }
+    },
+    {
+      "id": "enhancements_tapjumpdisabled_p3",
+      "label": "Disable Tap Jump (P3)",
+      "help": "Pushing up on the stick no longer jumps.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/TapJumpDisabled/P3": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/TapJumpDisabled/P3": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/TapJumpDisabled/P3": "0" }
+    },
+    {
+      "id": "enhancements_csticksmash_p3",
+      "label": "C-Stick Smash (P3)",
+      "help": "The C buttons do smash attacks.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CStickSmash/P3": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CStickSmash/P3": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CStickSmash/P3": "0" }
+    },
+    {
+      "id": "enhancements_dpadjump_p3",
+      "label": "D-Pad to Jump (P3)",
+      "help": "The D-pad jumps.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/DPadJump/P3": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/DPadJump/P3": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/DPadJump/P3": "0" }
+    },
+    {
+      "id": "enhancements_tapjumpdisabled_p4",
+      "label": "Disable Tap Jump (P4)",
+      "help": "Pushing up on the stick no longer jumps.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/TapJumpDisabled/P4": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/TapJumpDisabled/P4": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/TapJumpDisabled/P4": "0" }
+    },
+    {
+      "id": "enhancements_csticksmash_p4",
+      "label": "C-Stick Smash (P4)",
+      "help": "The C buttons do smash attacks.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/CStickSmash/P4": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/CStickSmash/P4": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/CStickSmash/P4": "0" }
+    },
+    {
+      "id": "enhancements_dpadjump_p4",
+      "label": "D-Pad to Jump (P4)",
+      "help": "The D-pad jumps.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/DPadJump/P4": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/DPadJump/P4": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/DPadJump/P4": "0" }
+    },
+    {
+      "id": "enhancements_analogremap_p1_enabled",
+      "label": "NRage Stick Remap (P1)",
+      "help": "Reads the stick with the deadzone and range below, as the NRage plugin does.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/AnalogRemap/P1/Enabled": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/AnalogRemap/P1/Enabled": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P1/Enabled": "0" }
+    },
+    {
+      "id": "enhancements_analogremap_p1_deadzone",
+      "label": "NRage Deadzone (P1)",
+      "help": "How far the stick moves before the game reads it. 0.10 is 10%.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P1/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P1/Deadzone", "min": 0, "max": 0.99, "step": 0.01, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P1/Deadzone": "0.10" }
+    },
+    {
+      "id": "enhancements_analogremap_p1_range",
+      "label": "NRage Range (P1)",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P1/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P1/Range", "min": 0.5, "max": 1.5, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P1/Range": "1.00" }
+    },
+    {
+      "id": "enhancements_analogremap_p2_enabled",
+      "label": "NRage Stick Remap (P2)",
+      "help": "Reads the stick with the deadzone and range below, as the NRage plugin does.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/AnalogRemap/P2/Enabled": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/AnalogRemap/P2/Enabled": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P2/Enabled": "0" }
+    },
+    {
+      "id": "enhancements_analogremap_p2_deadzone",
+      "label": "NRage Deadzone (P2)",
+      "help": "How far the stick moves before the game reads it. 0.10 is 10%.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P2/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P2/Deadzone", "min": 0, "max": 0.99, "step": 0.01, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P2/Deadzone": "0.10" }
+    },
+    {
+      "id": "enhancements_analogremap_p2_range",
+      "label": "NRage Range (P2)",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P2/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P2/Range", "min": 0.5, "max": 1.5, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P2/Range": "1.00" }
+    },
+    {
+      "id": "enhancements_analogremap_p3_enabled",
+      "label": "NRage Stick Remap (P3)",
+      "help": "Reads the stick with the deadzone and range below, as the NRage plugin does.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/AnalogRemap/P3/Enabled": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/AnalogRemap/P3/Enabled": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P3/Enabled": "0" }
+    },
+    {
+      "id": "enhancements_analogremap_p3_deadzone",
+      "label": "NRage Deadzone (P3)",
+      "help": "How far the stick moves before the game reads it. 0.10 is 10%.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P3/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P3/Deadzone", "min": 0, "max": 0.99, "step": 0.01, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P3/Deadzone": "0.10" }
+    },
+    {
+      "id": "enhancements_analogremap_p3_range",
+      "label": "NRage Range (P3)",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P3/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P3/Range", "min": 0.5, "max": 1.5, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P3/Range": "1.00" }
+    },
+    {
+      "id": "enhancements_analogremap_p4_enabled",
+      "label": "NRage Stick Remap (P4)",
+      "help": "Reads the stick with the deadzone and range below, as the NRage plugin does.",
+      "group": "Controls",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gEnhancements/AnalogRemap/P4/Enabled": "0" } },
+        { "label": "On", "set": { "CVars/gEnhancements/AnalogRemap/P4/Enabled": "1" } }
+      ],
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P4/Enabled": "0" }
+    },
+    {
+      "id": "enhancements_analogremap_p4_deadzone",
+      "label": "NRage Deadzone (P4)",
+      "help": "How far the stick moves before the game reads it. 0.10 is 10%.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P4/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P4/Deadzone", "min": 0, "max": 0.99, "step": 0.01, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P4/Deadzone": "0.10" }
+    },
+    {
+      "id": "enhancements_analogremap_p4_range",
+      "label": "NRage Range (P4)",
+      "help": "How fast the stick reaches its maximum. Below 1.00, a full tilt is weaker.",
+      "group": "Controls",
+      "advanced": true,
+      "when": { "CVars/gEnhancements/AnalogRemap/P4/Enabled": "1" },
+      "slider": { "key": "CVars/gEnhancements/AnalogRemap/P4/Range", "min": 0.5, "max": 1.5, "step": 0.05, "format": "%.2f" },
+      "defaults": { "CVars/gEnhancements/AnalogRemap/P4/Range": "1.00" }
+    },
+    {
+      "id": "hirestextures_enabled",
+      "label": "Use Texture Packs",
+      "help": "Draws the texture packs in the mods folder.",
+      "group": "HD Textures",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gHiResTextures/Enabled": "0" } },
+        { "label": "On", "set": { "CVars/gHiResTextures/Enabled": "1" } }
+      ],
+      "defaults": { "CVars/gHiResTextures/Enabled": "1" }
+    },
+    {
+      "id": "hirestextures_preload",
+      "label": "Preload Texture Pack",
+      "help": "Loads the pack when the game starts, so the original textures don't show first.",
+      "group": "HD Textures",
+      "advanced": true,
+      "when": { "CVars/gHiResTextures/Enabled": "1" },
+      "choices": [
+        { "label": "Off", "set": { "CVars/gHiResTextures/Preload": "0" } },
+        { "label": "On", "set": { "CVars/gHiResTextures/Preload": "1" } }
+      ],
+      "defaults": { "CVars/gHiResTextures/Preload": "1" }
+    },
+    {
+      "id": "hirestextures_cachebudgetmb",
+      "label": "Texture Memory (MB)",
+      "help": "Memory for the pack. Raise it if the original textures show for a moment.",
+      "group": "HD Textures",
+      "advanced": true,
+      "when": { "CVars/gHiResTextures/Enabled": "1" },
+      "slider": { "key": "CVars/gHiResTextures/CacheBudgetMB", "min": 16, "max": 4096, "step": 16, "format": "%d" },
+      "defaults": { "CVars/gHiResTextures/CacheBudgetMB": "512" }
+    },
+    {
+      "id": "remix_skip_results_screen",
+      "label": "Skip Results Screen",
+      "help": "Goes from the match to the character select. ON RESET only does it after the A+B+R+Z reset.",
+      "group": "Remix",
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T0": "0" } },
+        { "label": "ON", "set": { "CVars/gRemix/Option/T0": "1" } },
+        { "label": "ON RESET", "set": { "CVars/gRemix/Option/T0": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T0": "0" }
+    },
+    {
+      "id": "remix_salty_runback",
+      "label": "Salty Runback",
+      "help": "Hold these buttons as a match ends to play it again at once on the same stage.",
+      "group": "Remix",
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T16": "0" } },
+        { "label": "A+B+Z+R+START", "set": { "CVars/gRemix/Option/T16": "1" } },
+        { "label": "A+B+Z+R+Dpad-Left", "set": { "CVars/gRemix/Option/T16": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T16": "1" }
+    },
+    {
+      "id": "remix_full_results",
+      "label": "Always Show Full Results",
+      "help": "Stock matches show the more detailed results screen that time matches use, with KO counts.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T22": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T22": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T22": "1" }
+    },
+    {
+      "id": "remix_default_cpu_level",
+      "label": "Default CPU Level (VS)",
+      "help": "The level the CPU players start on in VS. DEFAULT is 3.",
+      "group": "Remix",
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T24": "0" } },
+        { "label": "1", "set": { "CVars/gRemix/Option/T24": "1" } },
+        { "label": "2", "set": { "CVars/gRemix/Option/T24": "2" } },
+        { "label": "3", "set": { "CVars/gRemix/Option/T24": "3" } },
+        { "label": "4", "set": { "CVars/gRemix/Option/T24": "4" } },
+        { "label": "5", "set": { "CVars/gRemix/Option/T24": "5" } },
+        { "label": "6", "set": { "CVars/gRemix/Option/T24": "6" } },
+        { "label": "7", "set": { "CVars/gRemix/Option/T24": "7" } },
+        { "label": "8", "set": { "CVars/gRemix/Option/T24": "8" } },
+        { "label": "9", "set": { "CVars/gRemix/Option/T24": "9" } },
+        { "label": "10", "set": { "CVars/gRemix/Option/T24": "10" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T24": "0" }
+    },
+    {
+      "id": "remix_combo_meter",
+      "label": "Combo Meter",
+      "help": "Shows a meter over each fighter with the hit count and damage of the current combo.",
+      "group": "Remix",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T13": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T13": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T13": "1" }
+    },
+    {
+      "id": "remix_improved_combo_meter",
+      "label": "Improved Combo Meter",
+      "help": "Keeps the combo count while the opponent is grabbed, thrown, stunned or in knockback.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T11": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T11": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T11": "1" }
+    },
+    {
+      "id": "remix_tech_chase_combo_meter",
+      "label": "Tech Chase Combo Meter",
+      "help": "Keeps the combo count through techs and down bounces.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T12": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T12": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T12": "1" }
+    },
+    {
+      "id": "remix_1v1_combo_meter_swap",
+      "label": "1v1 Combo Meter Swap",
+      "help": "In 1v1 matches, puts each combo meter on the other player's side of the screen.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T14": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T14": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T14": "0" }
+    },
+    {
+      "id": "remix_neutral_spawns",
+      "label": "Neutral Spawns",
+      "help": "Starts VS matches from fair, symmetric spawn positions instead of the stage's usual ones.",
+      "group": "Remix",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T15": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T15": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T15": "1" }
+    },
+    {
+      "id": "remix_variant_random",
+      "label": "Random Select",
+      "help": "Which fighters Random Select can pick.",
+      "group": "Remix",
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T19": "0" } },
+        { "label": "INCLUDE BONUS", "set": { "CVars/gRemix/Option/T19": "1" } },
+        { "label": "ALL VARIANTS", "set": { "CVars/gRemix/Option/T19": "2" } },
+        { "label": "VANILLA ONLY", "set": { "CVars/gRemix/Option/T19": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T19": "0" }
+    },
+    {
+      "id": "remix_l_random_char",
+      "label": "'L' Selects Random Character",
+      "help": "Pressing L on the character select screen picks a random character for your token.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T26": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T26": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T26": "0" }
+    },
+    {
+      "id": "remix_css_panel_menu",
+      "label": "CSS Panel Menu",
+      "help": "Adds a button for each player on the character select screen, with extra options.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T2": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T2": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T2": "1" }
+    },
+    {
+      "id": "remix_dpad_css_control",
+      "label": "Dpad CSS Cursor Control",
+      "help": "Lets you move the cursor on the character select screen with the D-pad.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T27": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T27": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T27": "0" }
+    },
+    {
+      "id": "remix_hold_to_pause",
+      "label": "Hold To Pause",
+      "help": "Pausing needs START held for about half a second, so a quick tap no longer pauses by accident.",
+      "group": "Remix",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T1": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T1": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T1": "0" }
+    },
+    {
+      "id": "remix_flash_guard",
+      "label": "Flash Guard",
+      "help": "Removes white screen flashes. Helps players sensitive to flashing lights.",
+      "group": "Remix",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T29": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T29": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T29": "0" }
+    },
+    {
+      "id": "remix_screenshake",
+      "label": "Screenshake",
+      "help": "Reduces or removes screen shake. LIGHT makes quakes mild and OFF removes them.",
+      "group": "Remix",
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T30": "0" } },
+        { "label": "LIGHT", "set": { "CVars/gRemix/Option/T30": "1" } },
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T30": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T30": "0" }
+    },
+    {
+      "id": "remix_special_model",
+      "label": "Special Model Display",
+      "help": "Shows hitboxes and hurtboxes for practice. HITBOX+ keeps the fighters visible, and ECB shows their collision shape.",
+      "group": "Remix",
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T8": "0" } },
+        { "label": "HITBOX", "set": { "CVars/gRemix/Option/T8": "1" } },
+        { "label": "HITBOX+", "set": { "CVars/gRemix/Option/T8": "2" } },
+        { "label": "ECB", "set": { "CVars/gRemix/Option/T8": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T8": "0" }
+    },
+    {
+      "id": "remix_advanced_hurtbox",
+      "label": "Advanced Hurtbox Display",
+      "help": "Colors the hurtboxes by state while they are shown, such as reflecting, armored or impossible to grab.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T9": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T9": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T9": "0" }
+    },
+    {
+      "id": "remix_practice_overlay",
+      "label": "Color Overlays",
+      "help": "Tints each fighter with a color for its state, such as landing or turning. A practice aid.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T3": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T3": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T3": "0" }
+    },
+    {
+      "id": "remix_flash_on_z_cancel",
+      "label": "Flash On Z-Cancel",
+      "help": "Makes the fighter flash when an aerial attack lands inside the Z-cancel window.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T5": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T5": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T5": "0" }
+    },
+    {
+      "id": "remix_model_display",
+      "label": "Model Display",
+      "help": "Forces every fighter to use its high-polygon or low-polygon model. DEFAULT leaves each fighter as it is.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T7": "0" } },
+        { "label": "HIGH POLY", "set": { "CVars/gRemix/Option/T7": "1" } },
+        { "label": "LOW POLY", "set": { "CVars/gRemix/Option/T7": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T7": "0" }
+    },
+    {
+      "id": "remix_cinematic_entry",
+      "label": "Cinematic Entry",
+      "help": "The camera focus on each fighter in the countdown before a match. DEFAULT leaves it random.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T4": "0" } },
+        { "label": "ALWAYS", "set": { "CVars/gRemix/Option/T4": "1" } },
+        { "label": "NEVER", "set": { "CVars/gRemix/Option/T4": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T4": "0" }
+    },
+    {
+      "id": "remix_blastzone_gfx",
+      "label": "BlastZone GFX",
+      "help": "The explosion shown when a fighter is knocked past the blast zone.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T31": "0" } },
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T31": "1" } },
+        { "label": "REDUCED", "set": { "CVars/gRemix/Option/T31": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T31": "0" }
+    },
+    {
+      "id": "remix_disable_aa",
+      "label": "Disable Anti-Aliasing",
+      "help": "Turns off anti-aliasing (edge smoothing) for a sharper, more pixelated image.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T21": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T21": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T21": "0" }
+    },
+    {
+      "id": "remix_fps",
+      "label": "FPS Display (BETA)",
+      "help": "Opens a window with the frame rate. Both modes show the same here. Close that window in the game.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T6": "0" } },
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T6": "1" } },
+        { "label": "OVERCLOCKED", "set": { "CVars/gRemix/Option/T6": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T6": "0" }
+    },
+    {
+      "id": "remix_disable_hud",
+      "label": "Disable HUD",
+      "help": "PAUSE hides the pause screen legends, and ALL also hides the match HUD.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T20": "0" } },
+        { "label": "PAUSE", "set": { "CVars/gRemix/Option/T20": "1" } },
+        { "label": "ALL", "set": { "CVars/gRemix/Option/T20": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T20": "0" }
+    },
+    {
+      "id": "remix_skip_start_cheer",
+      "label": "Skip Start Cheer",
+      "help": "Skips the crowd cheer at the start of the chosen modes.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T23": "0" } },
+        { "label": "TRAINING", "set": { "CVars/gRemix/Option/T23": "1" } },
+        { "label": "TRAINING + BONUS", "set": { "CVars/gRemix/Option/T23": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T23": "0" }
+    },
+    {
+      "id": "remix_hold_to_exit_training",
+      "label": "Hold To Exit Training",
+      "help": "Leaving Training needs A held down, so you cannot exit the mode by accident.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T10": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T10": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T10": "0" }
+    },
+    {
+      "id": "remix_puff_sing_anim",
+      "label": "Jigglypuff Sing GFX Anims",
+      "help": "Keeps the animated size of Jigglypuff's Sing effect. Turn it off to show the effect at a fixed size.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T25": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T25": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T25": "0" }
+    },
+    {
+      "id": "remix_pk_thunder_reflect_crash_fix",
+      "label": "PK Thunder Reflect Crash Fix",
+      "help": "Fixes a crash that could happen when Ness's PK Thunder is reflected.",
+      "group": "Remix",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T28": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T28": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T28": "1" }
+    },
+    {
+      "id": "remix_z_cancel_opts",
+      "label": "Z-Cancel",
+      "help": "How a well timed Z shortens the landing of an aerial attack. AUTO always succeeds, and GLIDE MODE slides after a miss.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T39": "0" } },
+        { "label": "DISABLED", "set": { "CVars/gRemix/Option/T39": "1" } },
+        { "label": "MELEE (7 frames)", "set": { "CVars/gRemix/Option/T39": "2" } },
+        { "label": "AUTO", "set": { "CVars/gRemix/Option/T39": "3" } },
+        { "label": "GLIDE MODE", "set": { "CVars/gRemix/Option/T39": "4" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T39": "0" }
+    },
+    {
+      "id": "remix_punish_on_failed_z_cancel",
+      "label": "Punish Failed Z-Cancel",
+      "help": "What happens to a fighter that misses a Z-cancel.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T40": "0" } },
+        { "label": "7% Damage", "set": { "CVars/gRemix/Option/T40": "1" } },
+        { "label": "Lava Floor", "set": { "CVars/gRemix/Option/T40": "2" } },
+        { "label": "Shield-Break", "set": { "CVars/gRemix/Option/T40": "3" } },
+        { "label": "Instant K.O.", "set": { "CVars/gRemix/Option/T40": "4" } },
+        { "label": "Force Taunt", "set": { "CVars/gRemix/Option/T40": "5" } },
+        { "label": "Bury", "set": { "CVars/gRemix/Option/T40": "6" } },
+        { "label": "Laugh Track", "set": { "CVars/gRemix/Option/T40": "7" } },
+        { "label": "Egg", "set": { "CVars/gRemix/Option/T40": "8" } },
+        { "label": "Sleep", "set": { "CVars/gRemix/Option/T40": "9" } },
+        { "label": "Trip", "set": { "CVars/gRemix/Option/T40": "10" } },
+        { "label": "Random", "set": { "CVars/gRemix/Option/T40": "11" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T40": "0" }
+    },
+    {
+      "id": "remix_air_dodge",
+      "label": "Air Dodging",
+      "help": "Dodge in the air with the shield button.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T45": "0" } },
+        { "label": "Melee", "set": { "CVars/gRemix/Option/T45": "1" } },
+        { "label": "Ultimate", "set": { "CVars/gRemix/Option/T45": "2" } },
+        { "label": "Air Dash", "set": { "CVars/gRemix/Option/T45": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T45": "0" }
+    },
+    {
+      "id": "remix_fast_fall_aerials",
+      "label": "Fast Fall Aerials",
+      "help": "Lets you fast fall while an aerial attack is still active.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T51": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T51": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T51": "0" }
+    },
+    {
+      "id": "remix_spot_dodge",
+      "label": "Spot Dodging",
+      "help": "Hold Z and pull the stick down on the ground to dodge in place.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T50": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T50": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T50": "0" }
+    },
+    {
+      "id": "remix_perfect_shield",
+      "label": "Perfect Shielding",
+      "help": "Shielding just as a hit lands removes the shield stun and sends projectiles back.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T48": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T48": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T48": "0" }
+    },
+    {
+      "id": "remix_parry",
+      "label": "Parrying (BETA)",
+      "help": "Releasing the shield just as an attack arrives parries it and leaves the attacker vulnerable.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T49": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T49": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T49": "0" }
+    },
+    {
+      "id": "remix_wall_teching",
+      "label": "Wall Teching",
+      "help": "Press Z just before hitting a wall to tech it and avoid bouncing off.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T53": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T53": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T53": "0" }
+    },
+    {
+      "id": "remix_ledge_trump",
+      "label": "Ledge Trumping",
+      "help": "Jumping to a ledge that another fighter is holding knocks them off and takes the ledge.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T52": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T52": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T52": "0" }
+    },
+    {
+      "id": "remix_ledge_jump",
+      "label": "Edge C-Jumping",
+      "help": "Tap a C button while hanging on a ledge to climb up and finish with a jump.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T47": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T47": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T47": "0" }
+    },
+    {
+      "id": "remix_footstool",
+      "label": "Footstool Jumping",
+      "help": "Jump on another fighter in mid-air to bounce off it and send them tumbling.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T44": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T44": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T44": "0" }
+    },
+    {
+      "id": "remix_jab_lock",
+      "label": "Jab Locking",
+      "help": "Weak hits on a fighter bouncing on the ground keep them down.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T46": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T46": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T46": "0" }
+    },
+    {
+      "id": "remix_charged_smashes",
+      "label": "Charge Smashes",
+      "help": "Hold A to charge a smash attack.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T54": "0" } },
+        { "label": "ON", "set": { "CVars/gRemix/Option/T54": "1" } },
+        { "label": "UNLIMITED CHARGE", "set": { "CVars/gRemix/Option/T54": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T54": "0" }
+    },
+    {
+      "id": "remix_di",
+      "label": "DI",
+      "help": "How far the stick moves you while a hit freezes you. JAPANESE is weaker, ULTIMATE weaker still. VS and Training only.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T34": "0" } },
+        { "label": "JAPANESE", "set": { "CVars/gRemix/Option/T34": "1" } },
+        { "label": "ULTIMATE", "set": { "CVars/gRemix/Option/T34": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T34": "0" }
+    },
+    {
+      "id": "remix_hitlag",
+      "label": "Hitlag",
+      "help": "How long both fighters freeze when a hit lands. Not used in 1P and Bonus modes.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T33": "0" } },
+        { "label": "JAPANESE", "set": { "CVars/gRemix/Option/T33": "1" } },
+        { "label": "MELEE", "set": { "CVars/gRemix/Option/T33": "2" } },
+        { "label": "ULTIMATE", "set": { "CVars/gRemix/Option/T33": "3" } },
+        { "label": "NONE", "set": { "CVars/gRemix/Option/T33": "4" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T33": "0" }
+    },
+    {
+      "id": "remix_hitstun",
+      "label": "Hitstun",
+      "help": "MELEE shortens hitstun to about three quarters. Not used in 1P and Bonus modes.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T32": "0" } },
+        { "label": "MELEE", "set": { "CVars/gRemix/Option/T32": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T32": "0" }
+    },
+    {
+      "id": "remix_shieldstun",
+      "label": "Shield Stun",
+      "help": "How long a fighter is stuck after blocking a hit. Not used in 1P and Bonus modes.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T38": "0" } },
+        { "label": "JAPANESE", "set": { "CVars/gRemix/Option/T38": "1" } },
+        { "label": "MELEE", "set": { "CVars/gRemix/Option/T38": "2" } },
+        { "label": "BRAWL", "set": { "CVars/gRemix/Option/T38": "3" } },
+        { "label": "ULTIMATE", "set": { "CVars/gRemix/Option/T38": "4" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T38": "0" }
+    },
+    {
+      "id": "remix_j_stun_sleep",
+      "label": "Japanese Stun/Sleep",
+      "help": "Shortens dizziness and sleep, as in the Japanese version. Not used in 1P and Bonus modes.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T36": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T36": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T36": "0" }
+    },
+    {
+      "id": "remix_momentum_slide",
+      "label": "Momentum Slide",
+      "help": "Allows the Japanese version's momentum slide when braking out of a run. Not used in 1P and Bonus modes.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T37": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T37": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T37": "0" }
+    },
+    {
+      "id": "remix_rage",
+      "label": "Rage",
+      "help": "Your own damage changes the knockback you deal. FATIGUE weakens it, and the others raise it.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T43": "0" } },
+        { "label": "ULTIMATE", "set": { "CVars/gRemix/Option/T43": "1" } },
+        { "label": "SMASH 4", "set": { "CVars/gRemix/Option/T43": "2" } },
+        { "label": "BERSERK", "set": { "CVars/gRemix/Option/T43": "3" } },
+        { "label": "FATIGUE", "set": { "CVars/gRemix/Option/T43": "4" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T43": "0" }
+    },
+    {
+      "id": "remix_move_staling",
+      "label": "Move Staling",
+      "help": "How repeating a move changes its damage.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T61": "0" } },
+        { "label": "DISABLED", "set": { "CVars/gRemix/Option/T61": "1" } },
+        { "label": "LENIENT", "set": { "CVars/gRemix/Option/T61": "2" } },
+        { "label": "STRICT", "set": { "CVars/gRemix/Option/T61": "3" } },
+        { "label": "WAIT FOR IT", "set": { "CVars/gRemix/Option/T61": "4" } },
+        { "label": "REVERSE", "set": { "CVars/gRemix/Option/T61": "5" } },
+        { "label": "CHEAP SHOT", "set": { "CVars/gRemix/Option/T61": "6" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T61": "0" }
+    },
+    {
+      "id": "remix_tripping",
+      "label": "Tripping",
+      "help": "Fighters can trip while they dash or turn at run speed.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T42": "0" } },
+        { "label": "LOW", "set": { "CVars/gRemix/Option/T42": "1" } },
+        { "label": "HIGH", "set": { "CVars/gRemix/Option/T42": "2" } },
+        { "label": "\"BRAWL\"", "set": { "CVars/gRemix/Option/T42": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T42": "0" }
+    },
+    {
+      "id": "remix_improved_ai",
+      "label": "Improved AI",
+      "help": "CPU fighters tech, recover and fight better.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T41": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T41": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T41": "1" }
+    },
+    {
+      "id": "remix_item_containers",
+      "label": "Item Containers",
+      "help": "Turns off crates, barrels and capsules, or fixes whether they explode.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T55": "0" } },
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T55": "1" } },
+        { "label": "NEVER EXPLODE", "set": { "CVars/gRemix/Option/T55": "2" } },
+        { "label": "ALWAYS EXPLODE", "set": { "CVars/gRemix/Option/T55": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T55": "0" }
+    },
+    {
+      "id": "remix_stopwatch_behaviour",
+      "label": "Stopwatch Item",
+      "help": "What the Stopwatch item does. DEFAULT backfires 10% of the time.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T62": "0" } },
+        { "label": "SLOW ALWAYS", "set": { "CVars/gRemix/Option/T62": "1" } },
+        { "label": "FAST ALWAYS", "set": { "CVars/gRemix/Option/T62": "2" } },
+        { "label": "BACKFIRE ALWAYS", "set": { "CVars/gRemix/Option/T62": "3" } },
+        { "label": "BACKFIRE NEVER", "set": { "CVars/gRemix/Option/T62": "4" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T62": "0" }
+    },
+    {
+      "id": "remix_item_dropping",
+      "label": "All Items R Drop (Aerial)",
+      "help": "Press R in the air to drop any held item instead of throwing it.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T60": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T60": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T60": "0" }
+    },
+    {
+      "id": "remix_game_speed",
+      "label": "Game Speed",
+      "help": "Changes the speed of the whole game, from slow motion (1/8) up to 3x.",
+      "group": "Remix Gameplay",
+      "choices": [
+        { "label": "1/1", "set": { "CVars/gRemix/Option/T56": "0" } },
+        { "label": "1.2x", "set": { "CVars/gRemix/Option/T56": "1" } },
+        { "label": "1.3x", "set": { "CVars/gRemix/Option/T56": "2" } },
+        { "label": "1.5x", "set": { "CVars/gRemix/Option/T56": "3" } },
+        { "label": "1.75x", "set": { "CVars/gRemix/Option/T56": "4" } },
+        { "label": "2.0x", "set": { "CVars/gRemix/Option/T56": "5" } },
+        { "label": "3.0x", "set": { "CVars/gRemix/Option/T56": "6" } },
+        { "label": "1/8", "set": { "CVars/gRemix/Option/T56": "7" } },
+        { "label": "1/4", "set": { "CVars/gRemix/Option/T56": "8" } },
+        { "label": "1/3", "set": { "CVars/gRemix/Option/T56": "9" } },
+        { "label": "1/2", "set": { "CVars/gRemix/Option/T56": "10" } },
+        { "label": "2/3", "set": { "CVars/gRemix/Option/T56": "11" } },
+        { "label": "3/4", "set": { "CVars/gRemix/Option/T56": "12" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T56": "0" }
+    },
+    {
+      "id": "remix_special_zoom",
+      "label": "Special Zoom (BETA)",
+      "help": "Zooms in with slow motion on knockouts and some special moves.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T57": "0" } },
+        { "label": "MATCH END", "set": { "CVars/gRemix/Option/T57": "1" } },
+        { "label": "ANY KO", "set": { "CVars/gRemix/Option/T57": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T57": "0" }
+    },
+    {
+      "id": "remix_blastzone_warp",
+      "label": "BlastZone Warp (BETA)",
+      "help": "Fighters that leave the blast zone come back on the opposite side instead of being knocked out.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T58": "0" } },
+        { "label": "LEFT/RIGHT", "set": { "CVars/gRemix/Option/T58": "1" } },
+        { "label": "TOP/BOTTOM", "set": { "CVars/gRemix/Option/T58": "2" } },
+        { "label": "ALL", "set": { "CVars/gRemix/Option/T58": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T58": "0" }
+    },
+    {
+      "id": "remix_single_button_mode",
+      "label": "Single Button Mode",
+      "help": "A challenge that leaves each player one attack button.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T59": "0" } },
+        { "label": "\"A\"", "set": { "CVars/gRemix/Option/T59": "1" } },
+        { "label": "\"B\"", "set": { "CVars/gRemix/Option/T59": "2" } },
+        { "label": "\"R\"", "set": { "CVars/gRemix/Option/T59": "3" } },
+        { "label": "\"A\"+\"C\"", "set": { "CVars/gRemix/Option/T59": "4" } },
+        { "label": "\"B\"+\"C\"", "set": { "CVars/gRemix/Option/T59": "5" } },
+        { "label": "\"R\"+\"C\"", "set": { "CVars/gRemix/Option/T59": "6" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T59": "0" }
+    },
+    {
+      "id": "remix_japanese_sounds",
+      "label": "Japanese Sounds",
+      "help": "The Japanese hit, beam sword and projectile sounds. DEFAULT is only for the fighters that had them.",
+      "group": "Remix Gameplay",
+      "advanced": true,
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T35": "0" } },
+        { "label": "ALWAYS", "set": { "CVars/gRemix/Option/T35": "1" } },
+        { "label": "NEVER", "set": { "CVars/gRemix/Option/T35": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T35": "0" }
+    },
+    {
+      "id": "remix_play_music",
+      "label": "Play Music",
+      "help": "Turns all the music on or off, menus included.",
+      "group": "Remix Music",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T63": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T63": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T63": "1" }
+    },
+    {
+      "id": "remix_bgm_volume",
+      "label": "BGM Volume",
+      "help": "Music volume, from 0 to 10.",
+      "group": "Remix Music",
+      "slider": { "key": "CVars/gRemix/Option/T68", "min": 0, "max": 10, "step": 1, "format": "%d" },
+      "defaults": { "CVars/gRemix/Option/T68": "10" }
+    },
+    {
+      "id": "remix_fgm_volume",
+      "label": "SFX Volume",
+      "help": "Sound effects volume, from 0 to 10.",
+      "group": "Remix Music",
+      "slider": { "key": "CVars/gRemix/Option/T69", "min": 0, "max": 10, "step": 1, "format": "%d" },
+      "defaults": { "CVars/gRemix/Option/T69": "10" }
+    },
+    {
+      "id": "remix_menu_music",
+      "label": "Menu Music",
+      "help": "The music of the menus.",
+      "group": "Remix Music",
+      "choices": [
+        { "label": "DEFAULT", "set": { "CVars/gRemix/Option/T66": "0" } },
+        { "label": "64", "set": { "CVars/gRemix/Option/T66": "1" } },
+        { "label": "MELEE", "set": { "CVars/gRemix/Option/T66": "2" } },
+        { "label": "MELEE MENU 2", "set": { "CVars/gRemix/Option/T66": "3" } },
+        { "label": "BRAWL", "set": { "CVars/gRemix/Option/T66": "4" } },
+        { "label": "GOLDENEYE 007", "set": { "CVars/gRemix/Option/T66": "5" } },
+        { "label": "MARIO TENNIS", "set": { "CVars/gRemix/Option/T66": "6" } },
+        { "label": "SUPER MARIO 64", "set": { "CVars/gRemix/Option/T66": "7" } },
+        { "label": "BLAST CORPS", "set": { "CVars/gRemix/Option/T66": "8" } },
+        { "label": "DIDDY KONG RACING", "set": { "CVars/gRemix/Option/T66": "9" } },
+        { "label": "MARIO KART 64", "set": { "CVars/gRemix/Option/T66": "10" } },
+        { "label": "SNOWBOARD KIDS", "set": { "CVars/gRemix/Option/T66": "11" } },
+        { "label": "MARIO PARTY", "set": { "CVars/gRemix/Option/T66": "12" } },
+        { "label": "MARIO ARTIST: TALENT STUDIO", "set": { "CVars/gRemix/Option/T66": "13" } },
+        { "label": "PERFECT DARK", "set": { "CVars/gRemix/Option/T66": "14" } },
+        { "label": "CRASH TEAM RACING", "set": { "CVars/gRemix/Option/T66": "15" } },
+        { "label": "KIRBY 64", "set": { "CVars/gRemix/Option/T66": "16" } },
+        { "label": "BOMBERMAN 64", "set": { "CVars/gRemix/Option/T66": "17" } },
+        { "label": "SONIC R", "set": { "CVars/gRemix/Option/T66": "18" } },
+        { "label": "RANDOM", "set": { "CVars/gRemix/Option/T66": "19" } },
+        { "label": "RANDOM CLASSICS", "set": { "CVars/gRemix/Option/T66": "20" } },
+        { "label": "RANDOM ALL", "set": { "CVars/gRemix/Option/T66": "21" } },
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T66": "22" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T66": "0" }
+    },
+    {
+      "id": "remix_random_music",
+      "label": "Random Music",
+      "help": "Picks the music of each stage at random. Choose the tracks in the game's own menu.",
+      "group": "Remix Music",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T64": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T64": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T64": "0" }
+    },
+    {
+      "id": "remix_show_music_title",
+      "label": "Music Title at Match Start",
+      "help": "Shows the song and game name at the start of a match.",
+      "group": "Remix Music",
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T67": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T67": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T67": "1" }
+    },
+    {
+      "id": "remix_preserve_salty_song",
+      "label": "Salty Runback Preserves Song",
+      "help": "A salty runback replays the previous random song instead of picking a new one.",
+      "group": "Remix Music",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T65": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T65": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T65": "0" }
+    },
+    {
+      "id": "remix_hazard_mode",
+      "label": "Hazard Mode",
+      "help": "Turns off stage hazards, stage movement or both, in VS and Training.",
+      "group": "Remix Stages",
+      "choices": [
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T365": "0" } },
+        { "label": "HAZARDS OFF", "set": { "CVars/gRemix/Option/T365": "1" } },
+        { "label": "MOVEMENT OFF", "set": { "CVars/gRemix/Option/T365": "2" } },
+        { "label": "ALL OFF", "set": { "CVars/gRemix/Option/T365": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T365": "0" }
+    },
+    {
+      "id": "remix_sss_layout",
+      "label": "Stage Select Layout",
+      "help": "TOURNAMENT picks only tournament stages at random and sets their hazards by tournament rules.",
+      "group": "Remix Stages",
+      "choices": [
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T364": "0" } },
+        { "label": "TOURNAMENT", "set": { "CVars/gRemix/Option/T364": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T364": "0" }
+    },
+    {
+      "id": "remix_camera_mode",
+      "label": "Camera Mode",
+      "help": "BONUS uses the Mushroom Kingdom camera, FIXED never moves, and SCENE uses the stage's animated camera.",
+      "group": "Remix Stages",
+      "choices": [
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T370": "0" } },
+        { "label": "BONUS", "set": { "CVars/gRemix/Option/T370": "1" } },
+        { "label": "FIXED", "set": { "CVars/gRemix/Option/T370": "2" } },
+        { "label": "SCENE", "set": { "CVars/gRemix/Option/T370": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T370": "0" }
+    },
+    {
+      "id": "remix_whispy_mode",
+      "label": "Whispy Mode",
+      "help": "The wind of Whispy Woods on Dream Land.",
+      "group": "Remix Stages",
+      "advanced": true,
+      "choices": [
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T366": "0" } },
+        { "label": "JAPANESE", "set": { "CVars/gRemix/Option/T366": "1" } },
+        { "label": "SUPER", "set": { "CVars/gRemix/Option/T366": "2" } },
+        { "label": "HYPER", "set": { "CVars/gRemix/Option/T366": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T366": "0" }
+    },
+    {
+      "id": "remix_saffron_poke_rate",
+      "label": "Saffron Pokemon Rate",
+      "help": "How often Pokemon appear on Saffron City.",
+      "group": "Remix Stages",
+      "advanced": true,
+      "choices": [
+        { "label": "NORMAL", "set": { "CVars/gRemix/Option/T367": "0" } },
+        { "label": "SUPER", "set": { "CVars/gRemix/Option/T367": "1" } },
+        { "label": "HYPER", "set": { "CVars/gRemix/Option/T367": "2" } },
+        { "label": "QUICK ATTACK", "set": { "CVars/gRemix/Option/T367": "3" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T367": "0" }
+    },
+    {
+      "id": "remix_announcer_mode",
+      "label": "Pokemon Announcer",
+      "help": "Where the Pokemon announcer comments on the match.",
+      "group": "Remix Stages",
+      "advanced": true,
+      "choices": [
+        { "label": "STADIUM", "set": { "CVars/gRemix/Option/T368": "0" } },
+        { "label": "ALL STAGES", "set": { "CVars/gRemix/Option/T368": "1" } },
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T368": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T368": "0" }
+    },
+    {
+      "id": "remix_dragon_king_hud",
+      "label": "Dragon King HUD",
+      "help": "Where the HUD uses the lower Dragon King layout.",
+      "group": "Remix Stages",
+      "advanced": true,
+      "choices": [
+        { "label": "DRAGON KING", "set": { "CVars/gRemix/Option/T369": "0" } },
+        { "label": "ALL STAGES", "set": { "CVars/gRemix/Option/T369": "1" } },
+        { "label": "OFF", "set": { "CVars/gRemix/Option/T369": "2" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T369": "0" }
+    },
+    {
+      "id": "remix_yi_clouds",
+      "label": "Yoshi's Island Cloud Anims",
+      "help": "Makes the clouds of Yoshi's Island animate by changing size.",
+      "group": "Remix Stages",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "CVars/gRemix/Option/T371": "0" } },
+        { "label": "On", "set": { "CVars/gRemix/Option/T371": "1" } }
+      ],
+      "defaults": { "CVars/gRemix/Option/T371": "0" }
+    }
+  ],
   "actions": [
     { "id": "mods", "label": "Open Mods Folder", "help": "Texture packs and mods go here.", "open": "mods" }
   ],

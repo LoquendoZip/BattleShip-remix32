@@ -29,6 +29,7 @@
 #include <exception>
 #include <optional>
 #include <typeinfo>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "resource/ResourceType.h"
@@ -40,6 +41,7 @@
 #if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(__PS5__) && !defined(BATTLESHIP_UWP)
 #define PORT_LAUNCHER_SUPPORT 1
 #include "launcher_support.h"
+#include "save_import_prompt.h"
 #endif
 #if defined(__linux__) && defined(PORT_LAUNCHER_SUPPORT)
 #define PORT_PORTABLE_MODE 1
@@ -543,8 +545,8 @@ static std::vector<std::filesystem::path> ModSearchRoots() {
  *   mods/pokemon/Celebi/manifest.json        ← categorical
  *   mods/some_pack.o2r                       ← packaged
  *
- * Idempotent: AddArchive is only called for paths not already
- * present in the manager's archive list. Safe to call repeatedly
+ * Read the manifests before adding new archives to the live filesystem
+ * so bundled duplicates never override the data folder. Safe to call repeatedly
  * (e.g. from the Mods → Reload menu, after a modder dropped a
  * brand-new mod folder in mods/ while the engine was running). */
 void MountModsDir() {
@@ -556,32 +558,53 @@ void MountModsDir() {
 
 	const std::vector<fs::path> roots = ModSearchRoots();
 
-	/* Build a set of already-mounted archive paths so we don't
+	/* Index already-mounted archives by path so we don't
 	 * double-mount on a rescan. Path comparison is by exact string;
 	 * the LUS manager keeps the path the caller passed to AddArchive. */
-	auto existing_list = am->GetArchives();
-	std::unordered_set<std::string> existing;
-	if (existing_list) {
-		for (const auto& a : *existing_list) {
-			if (a) existing.insert(a->GetPath());
+	auto existing = am->GetArchives();
+	std::unordered_map<std::string, std::shared_ptr<Ship::Archive>> mounted;
+	for (const auto& archive : *existing) {
+		if (archive) mounted.emplace(archive->GetPath(), archive);
+	}
+
+	const std::string dataMods = roots.size() > 1 ? roots.front().generic_string() + "/" : "";
+	Ship::ArchiveManager pendingArchives;
+	std::vector<std::shared_ptr<Ship::Archive>> discovered;
+	std::vector<mods::MountedCodeMod> codeMods;
+	for (const fs::path& candidate : mods::findModArchives(roots)) {
+		const std::string path = candidate.generic_string();
+		auto& archive = mounted[path];
+		if (!archive) {
+			archive = pendingArchives.AddArchive(path);
+			if (!archive) {
+				port_log("SSB64: failed to mount mod archive -> %s\n", path.c_str());
+				continue;
+			}
+			discovered.push_back(archive);
+		}
+		const auto& manifest = archive->GetManifest();
+		if (!dataMods.empty() && (!manifest.Main.empty() || !manifest.Binaries.empty())) {
+			codeMods.push_back({ path, manifest.Name, path.starts_with(dataMods) });
 		}
 	}
 
-	auto try_mount = [&](const fs::path& p) {
-		const std::string path = p.generic_string();
-		if (existing.contains(path)) {
-			return;
+	const auto shadowed = mods::findShadowedCodeMods(codeMods);
+	for (const std::string& path : shadowed) {
+		/* RemoveArchive closes the file, which SetArchives leaves open. */
+		if (am->RemoveArchive(path)) {
+			port_log("SSB64: unmounted mod archive shadowed by a data-directory mod -> %s\n", path.c_str());
 		}
-		if (am->AddArchive(path)) {
+	}
+	for (const auto& archive : discovered) {
+		const std::string& path = archive->GetPath();
+		if (shadowed.contains(path)) {
+			continue;
+		}
+		if (am->AddArchive(archive)) {
 			port_log("SSB64: mounted mod archive -> %s\n", path.c_str());
-			existing.insert(path);
 		} else {
 			port_log("SSB64: failed to mount mod archive -> %s\n", path.c_str());
 		}
-	};
-
-	for (const fs::path& archive : ssb64::mods::findModArchives(roots)) {
-		try_mount(archive);
 	}
 }
 
@@ -829,6 +852,10 @@ static int PortInitImpl(int argc, char* argv[]) {
 		 * fullscreen mode that can collapse ultrawide devices back to a
 		 * compatibility aspect on relaunch. */
 		cv->SetInteger("gSdlWindowedFullscreen", 1);
+#if !defined(__LP64__)
+		/* 32-bit phones and TV boxes are slow: start below native resolution when the player has no saved value. */
+		cv->RegisterFloat("gInternalResolution", 0.75f);
+#endif
 #endif
 
 		/* Latch the Low Resolution Mode menu choice at boot. libultraship's
@@ -1521,6 +1548,8 @@ int main(int argc, char* argv[]) {
 #endif
 #ifdef PORT_LAUNCHER_SUPPORT
 	std::optional<std::filesystem::path> launcherLogs;
+	const char* const inheritedShipHome = std::getenv("SHIP_HOME");
+	const std::string previousShipHome = inheritedShipHome != nullptr ? inheritedShipHome : "";
 #ifdef PORT_PORTABLE_MODE
 	std::optional<std::filesystem::path> portableHome;
 	bool isDataDirRequested = false;
@@ -1532,7 +1561,7 @@ int main(int argc, char* argv[]) {
 		sGameRomPath = launcherOptions.romPath;
 		launcherLogs = ssb64::enableLauncherHome();
 #ifdef PORT_PORTABLE_MODE
-		isDataDirRequested = ssb64::dataDirArgument(arguments).has_value();
+		isDataDirRequested = ssb64::hasDataDirArgument(arguments);
 		if (!launcherLogs) {
 			portableHome = ssb64::enablePortableMode(arguments, SSB64_APP_NAME "-data");
 		}
@@ -1615,6 +1644,7 @@ int main(int argc, char* argv[]) {
 	if (launcherOptions.prepare) {
 		return PortPrepareAssets(launcherOptions.romPath);
 	}
+	ssb64::offerSaveImport(previousShipHome);
 #endif
 #if defined(_WIN32) && !defined(BATTLESHIP_UWP)
 	if (!utf8_narrow_strings) {

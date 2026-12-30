@@ -9,11 +9,13 @@ import android.view.View;
 
 /**
  * Fixed-anchor virtual analog stick. The ring stays in the bottom-left corner of
- * its hosting region, at a distance that follows the size of the controls; touch
- * delta from that anchor sets SDL_CONTROLLER_AXIS_LEFTX/Y. On release, the axes
- * return to centered.
+ * its hosting region, at a distance that follows the size of the controls, or
+ * where the player moved it in the layout editor; touch delta from that anchor
+ * sets SDL_CONTROLLER_AXIS_LEFTX/Y. On release, the axes return to centered.
  */
-public final class AnalogStickView extends View {
+public final class AnalogStickView extends View implements MovableControl {
+
+    private static final String LAYOUT_KEY = "stick";
 
     /* SDL_GameControllerAxis mirrors. */
     private static final int SDL_AXIS_LEFTX = 0;
@@ -21,6 +23,8 @@ public final class AnalogStickView extends View {
 
     /** Size of the controls in percent. */
     private int mScalePercent;
+    /** Place chosen in the layout editor, or null for the default corner. */
+    private TouchPosition mMovedTo;
     /** Pixels of drag distance that map to full deflection on the SDL axis. */
     private int mDeflectionPx;
 
@@ -43,7 +47,7 @@ public final class AnalogStickView extends View {
     public AnalogStickView(Context ctx) {
         super(ctx);
         float density = ctx.getResources().getDisplayMetrics().density;
-        setScalePercent(TouchControlsScale.DEFAULT_PERCENT);
+        resize(TouchControlsScale.DEFAULT_PERCENT);
 
         mRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mRingPaint.setStyle(Paint.Style.STROKE);
@@ -54,19 +58,77 @@ public final class AnalogStickView extends View {
         mThumbPaint.setColor(Color.argb(0xA0, 0x33, 0x99, 0xFF));
     }
 
+    @Override
+    public String key() {
+        return LAYOUT_KEY;
+    }
+
+    /** The movable area ends at the drag distance, not at the ring, so full tilt fits on screen in every direction. */
+    @Override
+    public float leftPx() {
+        return mAnchorX - mDeflectionPx;
+    }
+
+    @Override
+    public float topPx() {
+        return mAnchorY - mDeflectionPx;
+    }
+
+    @Override
+    public int freeWidthPx() {
+        return getWidth() - 2 * mDeflectionPx;
+    }
+
+    @Override
+    public int freeHeightPx() {
+        return getHeight() - 2 * mDeflectionPx;
+    }
+
+    @Override
+    public float pointerXPx(MotionEvent ev, int pointerIndex) {
+        return ev.getX(pointerIndex);
+    }
+
+    @Override
+    public float pointerYPx(MotionEvent ev, int pointerIndex) {
+        return ev.getY(pointerIndex);
+    }
+
+    /** The view covers half of the screen, so only a touch on the ring moves the stick. */
+    @Override
+    public boolean isGrabbedAt(float xPx, float yPx) {
+        return Math.hypot(xPx - mAnchorX, yPx - mAnchorY) <= mRingPx;
+    }
+
+    @Override
+    public void place(TouchLayout layout, int percent) {
+        mMovedTo = layout.positionOf(LAYOUT_KEY);
+        resize(percent);
+        placeAnchor();
+        invalidate();
+    }
+
+    @Override
+    public void release() {
+        if (mActivePointerId < 0) {
+            return;
+        }
+        mActivePointerId = -1;
+        resetInput();
+        invalidate();
+    }
+
     /**
-     * Resizes the ring, the thumb and the drag distance of full deflection, and moves the anchor to match.
+     * Resizes the ring, the thumb and the drag distance of full deflection.
      *
      * @param percent size of the controls in percent
      */
-    void setScalePercent(int percent) {
+    private void resize(int percent) {
         float density = getResources().getDisplayMetrics().density;
         mScalePercent = percent;
         mDeflectionPx = TouchControlsScale.scaledPx(80f, percent, density);
         mRingPx       = TouchControlsScale.scaledPx(70f, percent, density);
         mThumbPx      = TouchControlsScale.scaledPx(34f, percent, density);
-        placeAnchor();
-        invalidate();
     }
 
     @Override
@@ -136,16 +198,21 @@ public final class AnalogStickView extends View {
         }
     }
 
-    /** Puts the anchor in the bottom-left corner for the current view and control sizes. */
+    /** Puts the anchor where the player moved it, or in the bottom-left corner, for the current view and control sizes. */
     private void placeAnchor() {
         int w = getWidth();
         int h = getHeight();
         if (w <= 0 || h <= 0) {
             return;
         }
-        float density = getResources().getDisplayMetrics().density;
-        mAnchorX = TouchControlsScale.stickCenterMarginPx(w, mScalePercent, density);
-        mAnchorY = h - TouchControlsScale.stickCenterMarginPx(h, mScalePercent, density);
+        if (mMovedTo != null) {
+            mAnchorX = mDeflectionPx + mMovedTo.leftPx(freeWidthPx());
+            mAnchorY = mDeflectionPx + mMovedTo.topPx(freeHeightPx());
+        } else {
+            float density = getResources().getDisplayMetrics().density;
+            mAnchorX = TouchControlsScale.stickCenterMarginPx(w, mScalePercent, density);
+            mAnchorY = h - TouchControlsScale.stickCenterMarginPx(h, mScalePercent, density);
+        }
         mAnchorInitialized = true;
         if (mActivePointerId < 0) {
             centerThumb();
